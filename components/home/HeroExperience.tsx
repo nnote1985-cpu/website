@@ -99,11 +99,13 @@ export default function HeroExperience() {
     let imageProgress: number | null = null;
     let sceneProgress: number | null = null;
 
+    const hold = root.current?.closest('#home')?.querySelector<HTMLElement>('[data-hero-hold]');
     const update = (now = performance.now()) => {
       raf = 0;
       const el = root.current; if (!el) return;
       const rect = el.getBoundingClientRect();
-      const top = rect.top;
+      const holdHeight = hold?.offsetHeight ?? 0;
+      const top = rect.top + holdHeight;
       // On phones innerHeight changes whenever the address bar shows or hides,
       // which made the parallax jump mid-scroll. The sticky stage is 100svh there,
       // so its height stays put.
@@ -112,14 +114,14 @@ export default function HeroExperience() {
         : innerHeight;
 
       // Always toggle has-scrolled so header can react to scroll position
-      document.documentElement.classList.toggle('has-scrolled', scrollY > 35);
+      document.documentElement.classList.toggle('has-scrolled', hold ? top < -35 : scrollY > 35);
 
-      const travel = Math.max(1, el.offsetHeight - vh * 1.15);
+      const travel = Math.max(1, el.offsetHeight - holdHeight - vh * 1.15);
       const target = reduced ? 0 : Math.max(0, Math.min(1, -top / travel));
       const dt = Math.min(64, Math.max(1, now - lastTime));
       lastTime = now;
 
-      const snap = reduced || document.hidden || rect.bottom < 0 || top > vh;
+      const snap = reduced || document.hidden || rect.bottom < 0 || top > vh || (hold && top >= 0);
       if (sceneProgress === null || snap) sceneProgress = target;
       else sceneProgress += (target - sceneProgress) * (1 - Math.exp(-dt / 520));
       if (imageProgress === null || snap) imageProgress = target;
@@ -148,7 +150,7 @@ export default function HeroExperience() {
       el.style.setProperty('--detail-y', `${(1 - detail) * 45}px`);
       el.style.setProperty('--detail-clip', `${(1 - detail) * 100}%`);
 
-      setAway(top < -40);
+      setAway(top < -40 || (!!hold && rect.top > 1));
       setCopyHidden(p >= 2 / 3);
 
       if (imageProgress !== target || sceneProgress !== target) raf = requestAnimationFrame(update);

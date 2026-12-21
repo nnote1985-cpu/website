@@ -36,11 +36,16 @@ export default function Header({ phones = ['099-198-2940'], line = '@asakan', he
   const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const hold = hero ? document.querySelector<HTMLElement>('[data-hero-hold]') : null;
+    const onScroll = () => setScrolled(hold ? hold.getBoundingClientRect().bottom < -20 : window.scrollY > 20);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [pathname]);
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [hero, pathname]);
 
   // 3. เงื่อนไขการซ่อน Navbar เมื่ออยู่หน้า Admin
   // ต้องเช็ค mounted ด้วยเพื่อให้ค่า pathname ฝั่ง Client เสถียร

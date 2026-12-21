@@ -28,7 +28,7 @@ interface Project {
 
 function DetailLink({ project, children, ...props }: { project: Project; children: ReactNode; className?: string; 'aria-label'?: string }) {
     return project.details_enabled === false
-      ? <div {...props} aria-disabled="true">{children}</div>
+      ? <div className={props.className}>{children}</div>
       : <Link href={projectUrl(project.slug)} {...props}>{children}</Link>;
   }
 
@@ -133,12 +133,12 @@ function FrontFace({ project }: { project: Project }) {
           </div>
           
           {/* Elegant Arrow CTA (ย่อขนาดลงนิดนึง) */}
-          <DetailLink project={project}
+          {project.details_enabled !== false && <DetailLink project={project}
             className="flex shrink-0 items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-slate-200 text-slate-400 group-hover:bg-[#e53935] group-hover:border-[#e53935] group-hover:text-white transition-all duration-300"
             aria-label={`ดูรายละเอียดโครงการ ${project.name}`}
           >
             <ArrowRight aria-hidden="true" size={15} className="group-hover:translate-x-1 transition-transform" />
-          </DetailLink>
+          </DetailLink>}
         </div>
       </div>
       
@@ -226,7 +226,7 @@ function BackFace({ project, onClose, closeRef }: { project: Project; onClose: (
               <span className="sm:hidden">ดูโครงการ</span><span className="hidden sm:inline">ดูรายละเอียดโครงการ</span> <ArrowRight size={14} aria-hidden="true" />
             </Link>
           ) : (
-            <div aria-disabled="true" className="w-full rounded-lg border border-white/20 px-3 py-2 text-center text-[11px] font-bold text-white/60 sm:py-2.5 sm:text-[13px]">
+            <div className="w-full rounded-lg border border-white/20 px-3 py-2 text-center text-[11px] font-bold text-white/60 sm:py-2.5 sm:text-[13px]">
               {project.status === 'sold-out' ? 'Sold Out' : 'เร็วๆ นี้'}
             </div>
           )}

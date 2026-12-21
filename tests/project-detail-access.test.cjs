@@ -10,12 +10,14 @@ function load(file, mocks) {
  const exports={};vm.runInNewContext(output,{exports,require:n=>n in mocks?mocks[n]:require(n)});return exports;
 }
 test('disabled project cards retain content but remove every link',()=>{
- const Card=load('components/home/ProjectCard.tsx',{'next/link':({children,...p})=>React.createElement('a',p,children),'next/image':()=>null,'@/lib/utils':{getStatusLabel:()=> 'Active'},'@/lib/projectUrl':{projectUrl:s=>'/projects/'+s}}).default;
+ const Card=load('components/home/ProjectCard.tsx',{'next/link':({children,...p})=>React.createElement('a',p,children),'@/components/SkeletonImage':()=>null,'@/components/BrandPattern':()=>null,'@/lib/utils':{getStatusLabel:()=> 'Active'},'@/lib/projectUrl':{projectUrl:s=>'/projects/'+s}}).default;
  const project={id:'test',slug:'test',name:'Project Test',priceMin:1000000};
  const enabled=renderToStaticMarkup(React.createElement(Card,{project}));
  const disabled=renderToStaticMarkup(React.createElement(Card,{project:{...project,details_enabled:false}}));
  assert.equal((enabled.match(/<a /g)||[]).length,3);
  assert.equal((disabled.match(/<a /g)||[]).length,0);
+ assert.doesNotMatch(disabled,/aria-disabled|aria-label="ดูรายละเอียดโครงการ/);
+ assert.match(enabled,/aria-label="ดูรายละเอียดโครงการ Project Test"/);
  assert.match(disabled,/Project Test/);assert.match(disabled,/1,000,000/);
 });
 test('switch API requires auth, validates input and preserves other settings',async()=>{
