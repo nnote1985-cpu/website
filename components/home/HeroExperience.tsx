@@ -1,10 +1,14 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import Image from 'next/image';
+import { heroAssets } from './hero/assets';
 import initialSlides from '@/public/hero/slides.json';
 
 type Slide = typeof initialSlides[number];
 const effects = ['fade', 'left', 'right', 'up', 'split', 'down'];
+
+function isDecoded(img?: HTMLImageElement | null) {
+  return !!img?.currentSrc && img.complete && img.naturalWidth > 0 && img.dataset.decoded === img.currentSrc;
+}
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return (
@@ -25,7 +29,7 @@ export default function HeroExperience() {
   const elapsed = useRef(0);
   const [slides, setSlides] = useState<Slide[]>(initialSlides);
   const [current, setCurrent] = useState({ index: 0, previous: -1 });
-  const [ready, setReady] = useState<string[]>([]);
+  const [decoded, setDecoded] = useState(0);
   const [pending, setPending] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -33,18 +37,28 @@ export default function HeroExperience() {
   const [copyHidden, setCopyHidden] = useState(false);
   const [hidden, setHidden] = useState(false);
 
-  const select = (index: number) => {
-    setPending(index);
-  };
+  const select = (index: number) => setPending(index);
+
+  async function prepare(img: HTMLImageElement) {
+    const src = img.currentSrc;
+    if (!src || !img.complete || !img.naturalWidth || isDecoded(img)) return;
+    try { await img.decode(); } catch { /* A responsive source can change during decode. */ }
+    if (!img.isConnected || img.currentSrc !== src || !img.naturalWidth || isDecoded(img)) return;
+    img.dataset.decoded = src;
+    setDecoded(count => count + 1);
+  }
 
   // Keep the current frame visible while a manually selected image downloads.
   useEffect(() => {
-    if (pending === null || !slides[pending] || !ready.includes(slides[pending].src)) return;
-    elapsed.current = 0;
-    root.current?.style.setProperty('--slide-progress', '0');
-    setCurrent(old => old.index === pending ? old : { index: pending, previous: old.index });
-    setPending(null);
-  }, [pending, ready, slides]);
+    if (pending === null || !isDecoded(root.current?.querySelector<HTMLImageElement>(`[data-slide="${pending}"] img`))) return;
+    const frame = requestAnimationFrame(() => {
+      elapsed.current = 0;
+      root.current?.style.setProperty('--slide-progress', '0');
+      setCurrent(old => old.index === pending ? old : { index: pending, previous: old.index });
+      setPending(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pending, decoded, slides]);
 
   // Refresh slides from JSON at runtime (allows CMS updates without redeploy)
   useEffect(() => {
@@ -161,12 +175,13 @@ export default function HeroExperience() {
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
       const img = root.current?.querySelector<HTMLImageElement>('.gallery-slide.is-current img');
-      if (img?.complete && img.naturalWidth) elapsed.current += Math.min(now - last, 100);
+      if (isDecoded(img)) elapsed.current += Math.min(now - last, 100);
       last = now;
       root.current?.style.setProperty('--slide-progress', String(Math.min(1, elapsed.current / 6000)));
       // Wait until the next image is decoded; switching to one that is still
       // loading made the transition run over an empty slide and then pop in.
-      if (elapsed.current >= 6000 && !ready.includes(slides[(current.index + 1) % slides.length].src)) {
+      const next = (current.index + 1) % slides.length;
+      if (elapsed.current >= 6000 && !isDecoded(root.current?.querySelector<HTMLImageElement>(`[data-slide="${next}"] img`))) {
         raf = requestAnimationFrame(tick);
         return;
       }
@@ -180,12 +195,11 @@ export default function HeroExperience() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [stopped, current.index, slides, ready]);
+  }, [stopped, current.index, slides]);
 
   const slide = slides[current.index] || slides[0];
 
   return (
-    // eslint-disable-next-line @next/next/no-html-link-for-pages
     <section
       ref={root}
       id="top"
@@ -204,28 +218,27 @@ export default function HeroExperience() {
             {slides.map((s, i) => (
               <div
                 key={s.src + i}
+                data-slide={i}
                 className={`gallery-slide effect-${s.effect} ${i === current.index ? 'is-current' : i === current.previous ? 'is-previous' : ''}`}
                 aria-hidden={i !== current.index}
                 style={{ '--focus': s.focus, '--fx': (parseFloat(s.focus) || 50) / 100 } as CSSProperties}
               >
                 {(i === current.index || i === current.previous || i === pending ||
-                  (!stopped && ready.includes(slides[current.index].src) && i === (current.index + 1) % slides.length)) && (
-                  <Image
-                    src={s.src}
-                    alt={s.alt}
-                    width={3840}
-                    height={2160}
-                    sizes="(max-width: 767px) 292svh, max(100vw, 271vh)"
-                    quality={90}
-                    preload={i === 0}
-                    loading={i === 0 ? undefined : 'eager'}
-                    onLoad={async event => {
-                      const img = event.currentTarget;
-                      try { await img.decode(); } catch { /* onLoad already confirms a usable image. */ }
-                      if (img.naturalWidth) setReady(old => old.includes(s.src) ? old : [...old, s.src]);
-                    }}
-                    onError={() => { setPaused(true); setPending(null); }}
-                  />
+                  (!stopped && decoded > 0 && i === (current.index + 1) % slides.length)) && (
+                  <picture>
+                    {heroAssets[s.src] && (
+                      <source media="(max-width: 767px) and (orientation: portrait)" srcSet={heroAssets[s.src]?.mobile} />
+                    )}
+                    <img
+                      src={heroAssets[s.src]?.desktop ?? s.src}
+                      alt={s.alt}
+                      fetchPriority={i === current.index || i === pending ? 'high' : 'low'}
+                      decoding="async"
+                      ref={img => { if (img?.complete) void prepare(img); }}
+                      onLoad={event => void prepare(event.currentTarget)}
+                      onError={() => { setPaused(true); setPending(null); }}
+                    />
+                  </picture>
                 )}
               </div>
             ))}

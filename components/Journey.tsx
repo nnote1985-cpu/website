@@ -73,9 +73,10 @@ export default function Journey() {
         const target = targets[i];
         if (target.id === 'contact' && hasFaqSweep) continue;
         if (target.id === 'faq') {
-          const label = target.el.querySelector('button > span');
-          if (label) {
-            const rect = label.getBoundingClientRect();
+          // The mobile accordion label has no layout box on desktop.
+          // Fall back to the normal section curve instead of drawing back to y=0.
+          const rect = target.el.querySelector('button > span')?.getBoundingClientRect();
+          if (rect && rect.height > 0 && rect.top - box.top >= cursorY) {
             const top = rect.top - box.top;
             const bottom = rect.bottom - box.top;
             const detourX = Math.min(width - 32, rect.right - box.left + 28);
@@ -92,6 +93,7 @@ export default function Journey() {
             }
             // One broad sweep with a continuous vertical tangent at its crest.
             // No straight shoulder or separate contact wave beneath the label.
+            returnY = Math.max(middle, returnY);
             d += ` L ${x} ${from} C ${x} ${from + (middle - from) * .5}, ${detourX} ${middle - (middle - from) * .5}, ${detourX} ${middle}`;
             d += ` C ${detourX} ${middle + (returnY - middle) * .5}, ${x} ${returnY - (returnY - middle) * .5}, ${x} ${returnY}`;
             cursorY = returnY;
