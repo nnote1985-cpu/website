@@ -38,15 +38,18 @@ function useChapterProgress() {
     };
   }, [progress, reduce, target]);
 
-  return { section, progress, reduce };
+  return { section, progress, reduce, scroll: target };
 }
 
 export function Vision() {
-  const { section, progress } = useChapterProgress();
+  const { section, progress, scroll } = useChapterProgress();
   const outline = useTransform(progress, [.04, .30], [.055, 1]);
   const columns = useTransform(progress, [.18, .41], [0, 1]);
   const windows = useTransform(progress, [.28, .50], [435, 130]);
-  const reveal = useTransform(progress, [.62, .95], ['0% 0%', '0% 100%']);
+  // Keep the spring for drafting, but tie the photo directly to scroll so
+  // a quick swipe cannot leave the blueprint covering the finished building.
+  const reveal = useTransform(scroll, [.55, .82], ['0% 0%', '0% 100%']);
+  const mask = useTransform(scroll, value => value >= .82 ? 'none' : '');
 
   return (
     <section ref={section} className={`${s.sequence} ${s.vision}`} data-sequence>
@@ -67,7 +70,10 @@ export function Vision() {
             <motion.path style={{pathLength:outline}} d="M562 436V134H582V119H662V127H697V436Z" fill="none" stroke="white" strokeWidth="1.8" />
             <motion.path style={{pathLength:columns}} d="M583 434V119M673 126V436M562 236H697V253H562" fill="none" stroke="#ffe5bc" strokeWidth="1.4" />
           </svg>
-          <motion.div className={s.exposure} style={{maskPosition:reveal}}><Photo name="ramWide" alt="ภาพจำลอง Elysium Ram Interchange" /></motion.div>
+          <motion.div className={s.exposure} style={{ maskPosition: reveal, maskImage: mask }}>
+            <Image src="/experience/ramWide.webp" alt="ภาพจำลอง Elysium Ram Interchange"
+              fill unoptimized loading="eager" fetchPriority="high" />
+          </motion.div>
         </div>
         <div className={s.words}>
           <small>02 / THE VISION</small>
