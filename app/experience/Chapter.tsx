@@ -107,6 +107,7 @@ export default function Chapter({ children, id }: { children: ReactNode; id?: st
 
   useEffect(() => {
     const element = wrapper.current!;
+    const marker = overlap.current!;
     const section = element.firstElementChild!;
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
     let frame = 0;
@@ -115,7 +116,9 @@ export default function Chapter({ children, id }: { children: ReactNode; id?: st
     function paint() {
       frame = 0;
       // The marker starts exactly where the next chapter enters, after the hold.
-      const rect = overlap.current!.getBoundingClientRect();
+      // A fast jump to #home may replace the placeholder before this frame.
+      if (!marker.isConnected) return;
+      const rect = marker.getBoundingClientRect();
       const progress = motion.matches && rect.height > 0
         ? Math.min(1, Math.max(0, 1 - rect.top / rect.height))
         : 0;
@@ -138,6 +141,7 @@ export default function Chapter({ children, id }: { children: ReactNode; id?: st
     });
     observer.observe(section, { box: 'border-box' });
     const visibility = new IntersectionObserver(([entry]) => {
+      if (!element.isConnected) return;
       if (entry.isIntersecting) window.addEventListener('scroll', schedule, { passive: true });
       else window.removeEventListener('scroll', schedule);
       schedule();
