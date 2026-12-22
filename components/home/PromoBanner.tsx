@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useHomeMotion } from './HomeMotion';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
@@ -18,6 +19,7 @@ interface Promotion {
 }
 
 export default function PromoBanner({ promos }: { promos: Promotion[] }) {
+  const ready = useHomeMotion();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [enhanced, setEnhanced] = useState(false);
@@ -25,14 +27,14 @@ export default function PromoBanner({ promos }: { promos: Promotion[] }) {
   useEffect(() => { setEnhanced(true); }, []);
 
   useEffect(() => {
-    if (!promos || promos.length <= 1 || paused) return;
+    if (!ready || !promos || promos.length <= 1 || paused) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const interval = setInterval(() => {
       if (document.hidden || reduced.matches) return;
       setCurrentIndex((prev) => (prev + 1) % promos.length);
     }, 8000);
     return () => clearInterval(interval);
-  }, [promos, paused]);
+  }, [ready, promos, paused]);
 
   if (!promos || promos.length === 0) return null;
 

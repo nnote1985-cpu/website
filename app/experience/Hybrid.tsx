@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HomeMotion } from '@/components/home/HomeMotion';
 import s from './experience.module.css';
 
 export default function Hybrid({ children }: { children: ReactNode }) {
@@ -33,8 +34,8 @@ export default function Hybrid({ children }: { children: ReactNode }) {
   return <div ref={container} className={s.hybrid}>{children}</div>;
 }
 
-// Keep the server data, but mount the corporate UI only when it is needed.
-export function DeferredHome({ children }: { children: ReactNode }) {
+// Render all corporate text and links on the server. Delay only offscreen effects.
+export function HomeMotionGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (ready) return;
@@ -58,5 +59,5 @@ export function DeferredHome({ children }: { children: ReactNode }) {
       window.removeEventListener('hashchange', checkHash);
     };
   }, [ready]);
-  return ready ? children : <div style={{ minHeight: '100dvh' }} aria-busy="true" />;
+  return <HomeMotion.Provider value={ready}>{children}</HomeMotion.Provider>;
 }

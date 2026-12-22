@@ -191,7 +191,6 @@ export default function Film() {
   }
 
   const [line, prefix, accent, caption] = scenes[scene];
-  const Heading = scene === 0 ? 'h1' : 'h2';
 
   return (
     <>
@@ -230,7 +229,7 @@ export default function Film() {
             <div className={s.copy}>
               <div>
                 <small className={s.chapter}>01 / THE BEGINNING</small>
-                <Heading lang="en">{line}<br />{prefix}<em>{accent}</em></Heading>
+                <h2 lang="en">{line}<br />{prefix}<em>{accent}</em></h2>
                 <p>{caption}</p>
               </div>
             </div>

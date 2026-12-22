@@ -194,12 +194,12 @@
   opacity: var(--opacity, 1);
   transform: translateY(var(--lift, 0px));
 }
-.copy h1, .copy h2 {
+.copy h2 {
   font-family: 'Times New Roman',Times,serif;
   font-weight: 400;
   letter-spacing: -.055em;
 }
-.copy h1 { font-size: min(10.8vw,19vh); line-height: .87; }
+.stage[data-scene="1"] .copy h2 { font-size: min(10.8vw,19vh); line-height: .87; }
 .copy h2 { font-size: min(8.4vw,16vh); line-height: .97; }
 .copy em { color: #fce6c8; }
 .copy p { font-size: clamp(17px,1.45vw,26px); font-weight: 400; line-height: 1.65; margin-top: 28px; }
@@ -244,7 +244,7 @@
   .header .cta { font-size:10px; gap:6px; letter-spacing:.08em; }
   .cta { padding: 10px 13px; gap: 6px; font-size: 13px; }
   .copy { margin: auto 0; padding-top: 9svh; }
-  .copy h1 { font-size: 18vw; }
+  .stage[data-scene="1"] .copy h2 { font-size: 18vw; }
   .copy h2 { font-size: 13.4vw; }
   .copy p { max-width: 18em; margin-top: 22px; font-size: 16px; text-wrap: balance; }
   .dock :is(a, .next) { gap: 8px; font-size: 13px; }
@@ -263,7 +263,7 @@
   .controls button { flex: 1; }
   .stage { padding-block: 70px 12px; }
   .copy { margin: auto 0; padding: 0; }
-  .copy h1, .copy h2 { font-size: 14vh; }
+  .stage[data-scene] .copy h2 { font-size: 14vh; }
   .copy p { margin-top: 8px; font-size: 14px; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {

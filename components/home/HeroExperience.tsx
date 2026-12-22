@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useHomeMotion } from './HomeMotion';
 import { heroAssets } from './hero/assets';
 import initialSlides from '@/public/hero/slides.json';
 
@@ -25,6 +26,7 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 }
 
 export default function HeroExperience() {
+  const ready = useHomeMotion();
   const root = useRef<HTMLElement>(null);
   const elapsed = useRef(0);
   const [slides, setSlides] = useState<Slide[]>(initialSlides);
@@ -62,6 +64,7 @@ export default function HeroExperience() {
 
   // Refresh slides from JSON at runtime (allows CMS updates without redeploy)
   useEffect(() => {
+    if (!ready) return;
     const abort = new AbortController();
     fetch('/hero/slides.json', { cache: 'no-store', signal: abort.signal })
       .then(r => r.json())
@@ -77,7 +80,7 @@ export default function HeroExperience() {
       })
       .catch(() => {});
     return () => abort.abort();
-  }, []);
+  }, [ready]);
 
   // Reduced motion + page visibility
   useEffect(() => {
@@ -95,6 +98,7 @@ export default function HeroExperience() {
 
   // Scroll-driven parallax animation
   useEffect(() => {
+    if (!ready) return;
     let raf = 0, lastTime = performance.now();
     let imageProgress: number | null = null;
     let sceneProgress: number | null = null;
@@ -168,10 +172,10 @@ export default function HeroExperience() {
       removeEventListener('scroll', schedule);
       removeEventListener('resize', schedule);
     };
-  }, [reduced]);
+  }, [ready, reduced]);
 
   // Slideshow auto-advance
-  const stopped = paused || reduced || away || hidden || pending !== null;
+  const stopped = !ready || paused || reduced || away || hidden || pending !== null;
   useEffect(() => {
     if (stopped) return;
     let raf = 0, last = performance.now();
@@ -234,7 +238,8 @@ export default function HeroExperience() {
                     <img
                       src={heroAssets[s.src]?.desktop ?? s.src}
                       alt={s.alt}
-                      fetchPriority={i === current.index || i === pending ? 'high' : 'low'}
+                      loading={ready ? undefined : 'lazy'}
+                      fetchPriority={ready && (i === current.index || i === pending) ? 'high' : 'low'}
                       decoding="async"
                       ref={img => { if (img?.complete) void prepare(img); }}
                       onLoad={event => void prepare(event.currentTarget)}

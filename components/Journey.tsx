@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
+import { useHomeMotion } from './home/HomeMotion';
+
 const chapters = [
   { id: 'projects',  n: '01', label: 'โครงการ' },
   { id: 'services',  n: '02', label: 'บริการ' },
@@ -21,6 +23,7 @@ const SECTION_CURVES = [
 ];
 
 export default function Journey() {
+  const ready = useHomeMotion();
   const svg        = useRef<SVGSVGElement>(null);
   const guidePath  = useRef<SVGPathElement>(null);
   const inkPath    = useRef<SVGPathElement>(null);
@@ -29,6 +32,7 @@ export default function Journey() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    if (!ready) return;
     const main = document.querySelector('main');
     if (!main) return;
     let frame = 0, length = 0, startY = 0, endY = 1;
@@ -172,7 +176,7 @@ export default function Journey() {
       removeEventListener('scroll', schedule);
       removeEventListener('resize', geometry);
     };
-  }, []);
+  }, [ready]);
 
   return (
     <>

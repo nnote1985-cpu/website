@@ -1,12 +1,13 @@
 import Film from './Film';
-import HomePage from '../page';
-import Hybrid, { DeferredHome } from './Hybrid';
+import HomePage, { metadata as homeMetadata } from '../page';
+import Hybrid, { HomeMotionGate } from './Hybrid';
 import Chapters from './Chapters';
 import { ChapterSnap } from './Chapter';
 import s from './experience.module.css';
 
 export const metadata = {
-  title: { absolute: 'Life, by Design. | ASAKAN' },
+  ...homeMetadata,
+  // Keep the homepage canonical and exclude this test route from indexing.
   robots: { index: false, follow: false },
 };
 
@@ -22,7 +23,7 @@ export default function Experience() {
       </section>
       <div id="home" className={s.home} tabIndex={-1}>
         <div data-hero-hold className={s.heroHold} aria-hidden="true" />
-        <DeferredHome><HomePage /></DeferredHome>
+        <HomeMotionGate><HomePage /></HomeMotionGate>
         <a className={s.replay} href="#story">↑ Replay Experience</a>
       </div>
     </Hybrid>
