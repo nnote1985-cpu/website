@@ -7,7 +7,8 @@ import s from './experience.module.css';
 
 export const metadata = {
   ...homeMetadata,
-  // Keep the homepage canonical and exclude this test route from indexing.
+  // The story lives at its own URL until it replaces the homepage.
+  alternates: { ...homeMetadata.alternates, canonical: '/experience' },
   robots: { index: false, follow: false },
 };
 
