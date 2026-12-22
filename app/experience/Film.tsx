@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import s from './experience.module.css';
 import EnterWebsite from './EnterWebsite';
@@ -47,6 +46,7 @@ function smoothstep(value: number) {
 export default function Film() {
   const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(1);
   const [scene, setScene] = useState(0);
   const [showTop, setShowTop] = useState(false);
 
@@ -56,7 +56,7 @@ export default function Film() {
     const layers = Array.from(viewport.querySelectorAll<HTMLElement>('[data-shot]'), shot => ({
       shot,
       camera: shot.querySelector<HTMLElement>(`.${s.camera}`)!,
-      near: shot.querySelector<HTMLElement>(shot.dataset.shot === '5' ? `.${s.near} img` : `.${s.near}`)!,
+      near: shot.querySelector<HTMLElement>(`.${s.near}`)!,
       light: shot.querySelector<HTMLElement>(`.${s.light}`)!,
     }));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,13 +66,22 @@ export default function Film() {
     let position = 0;
     let lastTick = 0;
     let frame = 0;
+    let wasVisible = false;
     let active = -1;
+    let loadedMask = 1;
 
     function paint() {
       const index = Math.min(scenes.length - 1, Math.floor(position));
       if (active !== index) {
         active = index;
         setScene(index);
+      }
+      // Warm the next still during movement, keeping visited shots for reverse scroll.
+      const mask = loadedMask | (1 << index) | (position > 0 && index < photos.length - 1 ? 1 << (index + 1) : 0)
+        | (index > 0 ? 1 << (index - 1) : 0);
+      if (mask !== loadedMask) {
+        loadedMask = mask;
+        setLoaded(mask);
       }
       const progress = position - index;
       const fadeIn = index === 0 ? 1 : smoothstep(progress / .24);
@@ -115,7 +124,8 @@ export default function Film() {
         // Stretch water and tabletops away from the horizon without splitting vertical edges.
         const scale = 1 + t * depth;
         const vertical = i === 0 || i === 1 || i === 5;
-        near.style.transform = still ? 'none' : `scale(${vertical ? 1 : scale}, ${scale})`;
+        const plane = i === 4 ? near.querySelector('img') : near;
+        if (plane) plane.style.transform = still ? 'none' : `scale(${vertical ? 1 : scale}, ${scale})`;
         light.style.transform = still ? 'none' : `translate3d(${-pan * drift * 14}%, ${-drift * 8}%, 0)`;
         light.style.opacity = still ? '0' : String(.24 + .5 * Math.sin(t * Math.PI));
       });
@@ -133,7 +143,11 @@ export default function Film() {
     function schedule() {
       const top = container.parentElement!.getBoundingClientRect().top;
       const distance = Math.max(1, container.offsetHeight - viewport.offsetHeight);
-      setShowTop(-top > viewport.offsetHeight * .5);
+      const topVisible = -top > viewport.offsetHeight * .5;
+      if (topVisible !== wasVisible) {
+        wasVisible = topVisible;
+        setShowTop(topVisible);
+      }
       target = Math.max(0, Math.min(1, -top / distance)) * scenes.length;
       if (active < 0 || reduced.matches || Math.abs(target - position) > 1.5) {
         cancelAnimationFrame(frame);
@@ -182,10 +196,10 @@ export default function Film() {
   return (
     <>
       <header className={s.header}>
-        <Link className={s.brand} href="#home">
+        <a className={s.brand} href="#home">
           <Image src="/logo.png" width={96} height={57} alt="" unoptimized />
           <span>ASAKAN<small>CO. LTD</small></span>
-        </Link>
+        </a>
         <EnterWebsite />
         <a href="#story" className={s.backTop} aria-label="กลับขึ้นบนสุด" title="กลับขึ้นบนสุด"
           hidden={!showTop} onClick={event => {
@@ -204,8 +218,8 @@ export default function Film() {
               <div key={name} data-shot={i + 1} className={s.shot} aria-hidden="true">
                 <div className={s.camera}>
                   <div className={s.plate} style={{ left: `${focus}%`, translate: `-${focus}% -50%` }}>
-                    <Exposure index={i} />
-                    <div className={s.near}><Exposure index={i} /></div>
+                    {(loaded & (1 << i)) !== 0 && <Exposure index={i} />}
+                    <div className={s.near}>{(loaded & (1 << i)) !== 0 && <Exposure index={i} />}</div>
                     <div className={s.light} />
                   </div>
                 </div>

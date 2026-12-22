@@ -6,7 +6,6 @@ import s from './experience.module.css';
 // One controller for the whole story. Scroll inside a chapter remains continuous.
 export function ChapterSnap() {
   useEffect(() => {
-    const markers = document.querySelectorAll<HTMLElement>(`.${s.overlap}`);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let timer = 0;
     let frame = 0;
@@ -24,7 +23,7 @@ export function ChapterSnap() {
 
     function settle() {
       if (reduced.matches || touching || document.hidden || document.querySelector('dialog[open]')) return;
-      for (const marker of markers) {
+      for (const marker of document.querySelectorAll<HTMLElement>(`.${s.overlap}`)) {
         const { top, height } = marker.getBoundingClientRect();
         if (top <= 1 || top >= height - 1) continue;
 

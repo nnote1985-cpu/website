@@ -75,7 +75,9 @@ export function createImageSequence(canvas: HTMLCanvasElement, name: 'water' | '
       direction = target < 0 ? (next > count / 2 ? -1 : 1) : next > target ? 1 : -1;
       target = next;
       wanted = [target];
-      for (let step = 1; step <= 9; step++) {
+      // At rest the opening frame is sufficient. Resume the full window on movement.
+      const ahead = name === 'water' && next === 0 ? 0 : 9;
+      for (let step = 1; step <= ahead; step++) {
         wanted.push(target + step * direction);
         if (step <= 3) wanted.push(target - step * direction);
       }

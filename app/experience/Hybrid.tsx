@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import s from './experience.module.css';
 
 export default function Hybrid({ children }: { children: ReactNode }) {
@@ -31,4 +31,32 @@ export default function Hybrid({ children }: { children: ReactNode }) {
   }, []);
 
   return <div ref={container} className={s.hybrid}>{children}</div>;
+}
+
+// Keep the server data, but mount the corporate UI only when it is needed.
+export function DeferredHome({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const home = document.getElementById('home')!;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setReady(true);
+    }, { rootMargin: '2400px 0px' });
+    observer.observe(home);
+    function prepare(event: Event) {
+      if (event.target instanceof Element && event.target.closest('a[href="#home"]')) setReady(true);
+    }
+    function checkHash() {
+      if (location.hash && !['#story', '#vision'].includes(location.hash)) setReady(true);
+    }
+    checkHash();
+    document.addEventListener('click', prepare, true);
+    window.addEventListener('hashchange', checkHash);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('click', prepare, true);
+      window.removeEventListener('hashchange', checkHash);
+    };
+  }, [ready]);
+  return ready ? children : <div style={{ minHeight: '100dvh' }} aria-busy="true" />;
 }

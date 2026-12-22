@@ -1,6 +1,6 @@
 import Film from './Film';
 import HomePage from '../page';
-import Hybrid from './Hybrid';
+import Hybrid, { DeferredHome } from './Hybrid';
 import Chapters from './Chapters';
 import { ChapterSnap } from './Chapter';
 import s from './experience.module.css';
@@ -22,7 +22,7 @@ export default function Experience() {
       </section>
       <div id="home" className={s.home} tabIndex={-1}>
         <div data-hero-hold className={s.heroHold} aria-hidden="true" />
-        <HomePage />
+        <DeferredHome><HomePage /></DeferredHome>
         <a className={s.replay} href="#story">↑ Replay Experience</a>
       </div>
     </Hybrid>
