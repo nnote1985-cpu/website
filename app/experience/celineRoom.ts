@@ -1,21 +1,23 @@
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color,
   DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  OrthographicCamera, PlaneGeometry, Scene, SRGBColorSpace, TorusGeometry, WebGLRenderer,
+  OrthographicCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, TorusGeometry, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { gsap } from 'gsap';
 
 // A cutaway in metres, viewed from the open front (+Z). One draw call per rigid
-// assembly for opaque parts, with baked vertex colours instead of material maps.
+// assembly. Textures and indirect shading are generated once, never on scroll.
 export function buildRoom(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,.1,60);
-  const daylight = new DirectionalLight(0xfff4df, 2.05);
-  daylight.position.set(5,7,4);
-  scene.add(daylight, new HemisphereLight(0xfff9f6,0xdcbfa8,1.85));
+  const daylight = new DirectionalLight(0xfff1dc, 2.32);
+  daylight.position.set(6,6,3.5);
+  const fill = new DirectionalLight(0xffe9ca,.48);
+  fill.position.set(-3,2,4);
+  scene.add(daylight, fill, new HemisphereLight(0xf5f7ff,0xc69982,1.48));
   const solid = new MeshLambertMaterial({vertexColors:true});
   const batches = new Map<Group,BufferGeometry[]>();
   function part() {
@@ -33,16 +35,40 @@ export function buildRoom(canvas: HTMLCanvasElement) {
     const pos=geo.getAttribute('position');
     const rgb=new Color(tint);
     const colors=new Float32Array(pos.count*3);
+    const upholstered = group===sofa || group===bed;
+    if (upholstered) {
+      // Project the fabric in physical units, so seams don't stretch the weave.
+      const uv=geo.getAttribute('uv'), normal=geo.getAttribute('normal');
+      const scale=fabricScale.get(tint) ?? .62;
+      for(let i=0;i<pos.count;i+=3) {
+        const nx=Math.abs(normal.getX(i)), ny=Math.abs(normal.getY(i)), nz=Math.abs(normal.getZ(i));
+        for(let k=i;k<i+3;k++) {
+          const u=nx>ny && nx>nz ? pos.getZ(k) : pos.getX(k);
+          const v=ny>nx && ny>nz ? pos.getZ(k) : pos.getY(k);
+          uv.setXY(k,u*scale,v*scale);
+        }
+      }
+    }
     geo.rotateX(pitch).rotateY(yaw).rotateZ(roll).translate(x,y,z);
     for(let j=0;j<pos.count;j++){
       // Subtle bounce falloff at the base and in the far corners.
-      const light = .76 + .18*Math.min(1,Math.max(0,pos.getY(j))) + .04*pos.getZ(j);
+      const height=pos.getY(j), depth=pos.getZ(j);
+      let light = .68 + .26*Math.min(1,Math.max(0,height)) + .055*depth;
+      if (upholstered) {
+        light *= 1.09 + .045*pos.getX(j);
+        // Darken the contact edge between cushions, pillows and mattress.
+        if(height<y && y>.2) light *= .74;
+        if(group===bed && y<.1) light *= .66;
+      }
+      if (group===desk && geometry instanceof CircleGeometry) {
+        light = .54 + 1.32*(height-1.06) + .4*pos.getX(j);
+      }
       colors[j*3]=rgb.r*light;
       colors[j*3+1]=rgb.g*light;
       colors[j*3+2]=rgb.b*light;
     }
     geo.setAttribute('color',new BufferAttribute(colors,3));
-    geo.deleteAttribute('uv');
+    if(!upholstered) geo.deleteAttribute('uv');
     batches.get(group)!.push(geo);
   }
   function box(group:Group, tint:string,x:number,y:number,z:number,w:number,h:number,d:number,
@@ -50,7 +76,8 @@ export function buildRoom(canvas: HTMLCanvasElement) {
     add(group,radius ? new RoundedBoxGeometry(w,h,d,2,radius) : new BoxGeometry(w,h,d),
       tint,x,y,z,pitch,yaw,roll);
   }
-  const ivory='#fff6e6', linen='#e9d8c5', oak='#c29773', bronze='#97603b', dark='#503328', gold='#edc287';
+  const ivory='#fff8ec', linen='#e7d4c1', oak='#c29773', bronze='#97603b', dark='#503328', gold='#edc287';
+  const fabricScale = new Map([[ivory,.86],[linen,.72],['#dbc8b1',.44]]);
   // Soft contact shadows and the grain of the oak share two small local textures.
   function texture(width:number,height:number) {
     const c=document.createElement('canvas');
@@ -68,18 +95,41 @@ export function buildRoom(canvas: HTMLCanvasElement) {
     mesh.rotation.x=-Math.PI/2; mesh.position.set(x,y,z); parent.add(mesh);
     return mesh;
   }
-  const base=shade(scene,0,-.28,0,10,5);
+  const base=shade(scene,0,-.28,0,11,6);
   const grain=texture(1024,512);
   let seed=18;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  const cloth=texture(128,128);
+  const weave=cloth.createImageData(128,128);
+  for(let y=0;y<128;y++) for(let x=0;x<128;x++){
+    const i=(y*128+x)*4;
+    const thread=((x>>1)+(y>>1))%2 ? x%2 : y%2;
+    const c=Math.min(255,206+thread*28+rand()*50-25);
+    weave.data[i]=weave.data[i+1]=weave.data[i+2]=c;
+    weave.data[i+3]=255;
+  }
+  cloth.putImageData(weave,0,0);
+  const textile=new CanvasTexture(cloth.canvas);
+  textile.wrapS=textile.wrapT=RepeatWrapping;
+  const fabric=new MeshLambertMaterial({map:textile,vertexColors:true});
   for(let j=0;j<32;j++){
     const x=j*32;
-    grain.fillStyle=['#dabb97','#e8c9a7','#e2c09c','#e5c6a2'][j%4]; grain.fillRect(x,0,32,512);
-    grain.fillStyle='#80563466'; grain.fillRect(x,0,1,512);grain.fillRect(x,rand()*512,32,1);
-    for(let k=0;k<70;k++){
-      grain.fillStyle=k%2?'#ffffff20':'#81502a16';
-      grain.fillRect(x+rand()*32,rand()*600-100,rand()+.3,rand()*180);
+    grain.fillStyle=['#ca9f76','#dcaf82','#e2b98e','#cfa678','#dbb289'][Math.floor(rand()*5)];
+    grain.fillRect(x,0,32,512);
+    grain.save(); grain.beginPath(); grain.rect(x,0,32,512); grain.clip();
+    const knot=rand()*420, offset=rand()*32;
+    for(let k=0;k<48;k++){
+      const u=x+rand()*32, v=rand()*740-240;
+      const bow=(u-x-offset)*.48;
+      grain.strokeStyle=k%3?'#75401c33':'#ffefd355';
+      grain.lineWidth=.35+rand()*1.2;
+      grain.beginPath();grain.moveTo(u,v);
+      grain.bezierCurveTo(u-2,v+80,u+bow,knot,u+.5,v+220+rand()*200);
+      grain.stroke();
     }
+    grain.restore();
+    grain.fillStyle='#60382099'; grain.fillRect(x,0,1.3,512);grain.fillRect(x,rand()*512,32,1.5);
+    grain.fillStyle='#ffefd388';grain.fillRect(x+1.3,0,1,512);
   }
   // Raking sunlight through three mullions. Bake it into the floor once.
   const sun=grain.createLinearGradient(450,0,1024,0);
@@ -91,12 +141,26 @@ export function buildRoom(canvas: HTMLCanvasElement) {
     grain.lineTo(400,y+345); grain.lineTo(400,y+228); grain.fill();
   }
   const wood=new CanvasTexture(grain.canvas); wood.colorSpace=SRGBColorSpace;
+  wood.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const planks=new Mesh(new PlaneGeometry(7.6,3.6),new MeshLambertMaterial({map:wood}));
   planks.rotation.x=-Math.PI/2; planks.position.y=.002; floor.add(planks);
   box(floor,oak,0,-.095,0,7.6,.19,3.6);
   box(floor,dark,0,-.204,0,7.49,.035,3.49);
   shade(floor,-2,.012,-.55,4.4,2.7); shade(floor,0,.014,-.68,1.8,1.9);
   shade(floor,2,.013,-.08,3.65,3.6);
+  // A single fading contact layer instead of a real-time shadow pass.
+  const contacts=texture(512,256);
+  contacts.fillStyle='#27170e';
+  contacts.filter='blur(7px)';
+  contacts.fillRect(16,41,202,104);
+  contacts.fillRect(216,27,79,99);
+  contacts.fillRect(286,28,193,212);
+  contacts.fillRect(0,0,512,20);
+  contacts.fillRect(0,0,15,256);
+  const contactMap=new CanvasTexture(contacts.canvas);
+  const contactMat=new MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,opacity:.72});
+  const contactPlane=new Mesh(new PlaneGeometry(7.6,3.6),contactMat);
+  contactPlane.rotation.x=-Math.PI/2; contactPlane.position.y=.019; floor.add(contactPlane);
 
   // Fluted stone feature wall with bronze reveals and a mirrored centre.
   box(back,'#b7a289',0,1.5,-1.73,7.6,3,.14);
@@ -117,6 +181,16 @@ export function buildRoom(canvas: HTMLCanvasElement) {
   glow.addColorStop(0,'#fff1bacc');glow.addColorStop(.31,'#ffe2a809');
   glow.addColorStop(.68,'#59321e16');glow.addColorStop(1,'#36140775');
   wash.fillStyle=glow; wash.fillRect(0,0,256,128);
+  for(const x of [29,109,147,227]){
+    const led=wash.createLinearGradient(x-10,0,x+10,0);
+    led.addColorStop(0,'#ffd59800');led.addColorStop(.5,'#ffe3aeb0');led.addColorStop(1,'#ffd59800');
+    wash.fillStyle=led;wash.fillRect(x-10,0,20,127);
+  }
+  for(const x of [57,195]){
+    const bounce=wash.createRadialGradient(x,92,1,x,92,54);
+    bounce.addColorStop(0,'#29180c88');bounce.addColorStop(1,'#30180700');
+    wash.fillStyle=bounce;wash.fillRect(x-54,38,108,90);
+  }
   const washMap=new CanvasTexture(wash.canvas); washMap.colorSpace=SRGBColorSpace;
   const lightPanel=new Mesh(new PlaneGeometry(7.32,2.99),new MeshBasicMaterial({
     map:washMap,transparent:true,depthWrite:false
@@ -145,30 +219,63 @@ export function buildRoom(canvas: HTMLCanvasElement) {
   box(lid,gold,1.89,3.25,0,2.36,.03,1.67,.014);
   box(lid,ivory,1.89,3.27,0,2.22,.023,1.53);
 
+  // Two bulging panels meet at a pinched edge, with shallow gathers at the seam.
+  function cushion(group:Group, tint:string, x:number,y:number,z:number,
+    width:number,height:number,depth:number, pitch:number,roll:number) {
+    for (const sign of [-1,1]){
+      const panel=new PlaneGeometry(width,height,12,10);
+      const p=panel.getAttribute('position');
+      for(let j=0;j<p.count;j++){
+        const u=2*p.getX(j)/width, v=2*p.getY(j)/height;
+        const puff=Math.sqrt(Math.max(0,(1-u*u)*(1-v*v)));
+        const wrinkle=.055*Math.sin(18*u+3*v)*Math.pow(Math.abs(v),3);
+        p.setXYZ(j,p.getX(j)*(1-.065*v*v),p.getY(j)*(1-.075*u*u),
+          depth*puff*(.5+wrinkle));
+      }
+      panel.computeVertexNormals();
+      if(sign<0) panel.rotateY(Math.PI);
+      add(group,panel,tint,x,y,z,pitch,0,roll);
+    }
+  }
   // Curved sectional sofa with individual seat pads, tufted backs and piping.
   box(sofa,dark,-2,.14,-.63,2.64,.18,1.1,.08);
   box(sofa,linen,-2,.29,-.63,2.94,.32,1.27,.15);
   for(let j=0;j<4;j++){
     const x=-3.095+j*.73;
-    box(sofa,ivory,x,.54,-.58,.736,.36,1.25,.158);
-    for(let k=0;k<2;k++) box(sofa,ivory,x,.83+k*.32,-1.075-k*.06,.745,.39,.43,.164,-.14);
+    box(sofa,ivory,x,.54,-.58,.756,.36,1.25,.158);
+    for(let k=0;k<2;k++) box(sofa,ivory,x,.83+k*.32,-1.075-k*.06,.79,.41,.43,.178,-.14);
     box(sofa,bronze,x,.39,.04,.026,.12,.028);
   }
-  box(sofa,'#ac7053',-2.48,.97,-.72,.67,.64,.25,.118,-.25,.08,-.17);
-  box(sofa,'#e1c3a9',-1.21,.91,-.79,.54,.51,.26,.1,-.24,-.16,.18);
+  cushion(sofa,'#b38064',-2.48,1,-.62,.74,.67,.36,-.28,-.15);
+  cushion(sofa,'#e1c3a9',-1.21,.96,-.68,.6,.56,.31,-.26,.18);
 
   // Upholstered bed, inset platform, rug, pillows and draped cocoa throw.
-  box(bed,'#dbc8b1',2,.047,0,3,.062,3.12,.03);
+  box(bed,'#dbc8b1',2,.055,0,3,.055,3.12,.025);
+  box(bed,'#755643',2,.127,-.14,2.52,.088,2.59,.04);
   box(bed,linen,2,.29,-.14,2.65,.41,2.72,.13);
   box(bed,ivory,2,.61,-.12,2.59,.33,2.65,.15);
   for(const sign of [-1,1]){
     box(bed,linen,2+sign*.64,1,-1.36,1.32,1.07,.29,.14,0,0,.05*sign);
-    box(bed,ivory,2+sign*.56,.97,-.98,1.09,.52,.37,.16,-.37);
-    box(bed,sign<0?'#a36549':'#b69b88',2+sign*.36,.92,-.64,.62,.45,.24,.1,-.22,0,.09*sign);
-    box(bed,'#945839',2+sign*1.295,.58,.31,.081,.5,1.03,.038);
+    cushion(bed,ivory,2+sign*.56,1.09,-.99,1.15,.72,.44,-.37,.055*sign);
+    cushion(bed,sign<0?'#ab715a':'#cbb5a0',2+sign*.36,1,-.61,.69,.52,.29,-.22,.09*sign);
   }
-  box(bed,'#995d40',2,.808,.31,2.66,.102,1.05,.05);
-  box(bed,'#b07955',2,.863,-.12,2.64,.074,.21,.035);
+  // One continuous throw wraps the mattress, including a rolled leading edge.
+  const throwMesh=new PlaneGeometry(1,1,40,24);
+  const vertices=throwMesh.getAttribute('position');
+  for(let j=0;j<vertices.count;j++){
+    const u=vertices.getX(j)*3.65, v=.5-vertices.getY(j);
+    const side=Math.max(0,Math.abs(u)-1.18);
+    const fold=.022*Math.sin(22*v+u)+.011*Math.sin(42*v+2*u)+.009*Math.sin(8*u);
+    const edge=Math.min(1,side/.21);
+    const radius=.17+fold;
+    const x=Math.min(Math.abs(u),1.18)+radius*Math.sin(edge*Math.PI/2);
+    const y=.67+radius*Math.cos(edge*Math.PI/2)-Math.max(0,side-.21)
+      +.043*Math.exp(-((v-.12)**2)/.003);
+    vertices.setXYZ(j,Math.sign(u)*x,y,v*1.03-.18+.035*Math.sin(4*u+v));
+  }
+  throwMesh.computeVertexNormals();
+  add(bed,throwMesh,'#9d624b',2,0,0);
+  box(bed,'#e5d3bb',2,.53,1.203,2.36,.016,.018);
 
   // Vanity and halo mirror.
   for(const x of [-.46,.46]) box(desk,bronze,x,.43,-1.1,.063,.86,.51);
@@ -177,8 +284,8 @@ export function buildRoom(canvas: HTMLCanvasElement) {
   add(desk,new CircleGeometry(.33,40),'#aec4c8',0,1.39,-1.27);
   add(desk,new TorusGeometry(.34,.032,8,44),gold,0,1.39,-1.26);
   add(desk,new TorusGeometry(.31,.016,6,44),'#fffbc4',0,1.39,-1.23);
-  box(desk,'#e8e7db',-.079,1.45,-1.25,.049,.39,.01,0,0,-.55);
-  box(desk,'#e8e7db',-.015,1.45,-1.25,.014,.32,.01,0,0,-.55);
+  box(desk,'#e8e7db',-.079,1.45,-1.25,.049,.39,.01,0,0,0,-.55);
+  box(desk,'#e8e7db',-.015,1.45,-1.25,.014,.32,.01,0,0,0,-.55);
   for(let j=0;j<3;j++){
     const x=.25+j*.095;
     box(desk,j===1?dark:gold,x,1,-.96,.08,.13+j*.028,.08,.012);
@@ -189,7 +296,7 @@ export function buildRoom(canvas: HTMLCanvasElement) {
   box(desk,ivory,0,.52,-.33,.69,.16,.58,.08);
   box(desk,linen,0,.79,-.03,.72,.44,.16,.08);
   for(const [group,geos] of batches){
-    group.add(new Mesh(mergeGeometries(geos),solid));
+    group.add(new Mesh(mergeGeometries(geos),group===bed || group===sofa ? fabric : solid));
     geos.forEach(g=>g.dispose());
   }
   batches.clear();
@@ -201,6 +308,7 @@ export function buildRoom(canvas: HTMLCanvasElement) {
     .to(right.position,{x:1.56,duration:.38},.27)
     .to(left.position,{x:-1.56,duration:.38},.34)
     .to(back.position,{z:-.78,y:-.04,duration:.39},.41)
+    .to(contactMat,{opacity:0,duration:.39},.38)
     .to(sofa.position,{x:-.26,y:.31,z:.52,duration:.35},.52)
     .to(desk.position,{y:.4,z:.45,duration:.34},.55)
     .to(bed.position,{x:.24,y:.26,z:.46,duration:.34},.59)
@@ -234,6 +342,7 @@ export function buildRoom(canvas: HTMLCanvasElement) {
       if(node instanceof Mesh) node.geometry.dispose();
     });
     solid.dispose();glass.material.dispose();shadowMat.dispose();planks.material.dispose();
+    textile.dispose();fabric.dispose();contactMat.dispose();contactMap.dispose();
     lightPanel.material.dispose();washMap.dispose();shadowMap.dispose();wood.dispose();renderer.dispose();
     delete canvas.dataset.room;
   }};
