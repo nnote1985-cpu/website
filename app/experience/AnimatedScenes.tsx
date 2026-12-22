@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { createImageSequence, roomMobileQuery } from './imageSequence';
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import s from './chapters.module.css';
 
@@ -93,17 +94,50 @@ const details = [
 ];
 
 export function Details() {
-  const { section, progress, reduce } = useChapterProgress();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { section, progress, reduce, scroll } = useChapterProgress();
   const [detail, select] = useState(0);
   const [spread, setSpread] = useState(false);
-  // A single reversible timeline keeps all five parts together at both ends.
-  const phase = useTransform(progress, [.04, .43, .57, .94], [0, 1, 1, 0]);
-  const roof = useTransform(phase, [0, .2], [0, 1]);
-  const glass = useTransform(phase, [.2, .4], [0, 1]);
-  const wall = useTransform(phase, [.4, .6], [0, 1]);
-  const furniture = useTransform(phase, [.6, .8], [0, 1]);
-  const floor = useTransform(phase, [.8, 1], [0, 1]);
-  useMotionValueEvent(phase, 'change', value => setSpread(value >= .5));
+  // The same frames run backward to close the room. Leave the last 10% assembled.
+  const phase = useTransform(progress, [.04, .43, .54, .90], [0, 1, 1, 0]);
+  const position = useTransform(() => {
+    const raw = scroll.get();
+    const eased = phase.get();
+    return raw >= .94 || raw <= .01 ? 0 : eased;
+  });
+  useMotionValueEvent(position, 'change', value => {
+    if (!reduce) setSpread(value >= .5);
+  });
+
+  const manualFrame = reduce && spread;
+  useEffect(() => {
+    const surface = canvas.current!;
+    const mobile = matchMedia(roomMobileQuery);
+    let player = createImageSequence(surface, 'celine-v2');
+    let near = false;
+    function render() {
+      if (near) player.update(reduce ? Number(manualFrame) : position.get());
+    }
+    function resize() {
+      player.destroy();
+      player = createImageSequence(surface, 'celine-v2');
+      render();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      if (near) render();
+      else player.release();
+    }, { rootMargin: '1200px 0px' });
+    observer.observe(surface);
+    mobile.addEventListener('change', resize);
+    const unsubscribe = position.on('change', render);
+    return () => {
+      observer.disconnect();
+      mobile.removeEventListener('change', resize);
+      unsubscribe();
+      player.destroy();
+    };
+  }, [position, reduce, manualFrame]);
 
   function toggleRoom() {
     if (reduce) return setSpread(!spread);
@@ -113,9 +147,6 @@ export function Details() {
     window.scrollTo({ top: start + travel * (spread ? .97 : .5), behavior: 'smooth' });
   }
 
-  const layers = reduce ? undefined : {
-    '--roof': roof, '--glass': glass, '--wall': wall, '--furniture': furniture, '--floor': floor,
-  };
   return (
     <section ref={section} className={s.details} data-sequence>
       <div className={s.split}>
@@ -126,16 +157,18 @@ export function Details() {
             <button key={label} aria-pressed={detail===i} onClick={()=>select(i)}>{label}</button>)}</div>
           <p aria-live="polite">{details[detail][1]}</p>
         </div>
-        <div className={s.model} data-layer={detail} data-open={spread}>
-          <motion.div className={s.room} aria-hidden="true" style={layers as CSSProperties}>
-            <div className={s.floor}/>
-            <div className={s.wall}/>
-            <div className={s.glass}/>
-            <div className={s.furniture}><b/><i/><span/></div>
-            <div className={s.roof}/>
-          </motion.div>
-          <button className={s.toggle} onClick={toggleRoom}>{spread?'ประกอบห้อง':'แยกชั้นห้อง'}</button>
-          <small>แบบจำลองแนวคิด</small>
+        <div className={s.model}>
+          <div className={s.room}>
+            <picture>
+              <source media={roomMobileQuery} srcSet="/experience/celine-v2/mobile/000.webp" />
+              <img src="/experience/celine-v2/desktop/000.webp" alt="ภาพจำลองห้อง The Celine พร้อมโซฟา โต๊ะเครื่องแป้งและเตียงนอน" loading="lazy" />
+            </picture>
+            <canvas ref={canvas} aria-hidden="true" />
+          </div>
+          <div className={s.roomCaption}>
+            <button className={s.toggle} onClick={toggleRoom}>{spread?'ประกอบห้อง':'แยกชั้นห้อง'}</button>
+            <small>THE CELINE · ภาพจำลองแนวคิด</small>
+          </div>
         </div>
       </div>
     </section>
