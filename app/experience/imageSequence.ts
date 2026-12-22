@@ -1,15 +1,13 @@
 // Each clip spans one scene, with one WebP per source sample.
-export const roomMobileQuery = '(max-width: 800px)';
+const count = 5 * 12;
 export const portraitQuery = '(max-width: 720px) and (max-aspect-ratio: 3/4)';
 
-export function createImageSequence(canvas: HTMLCanvasElement, name: 'water' | 'train' | 'celine-v2') {
+export function createImageSequence(canvas: HTMLCanvasElement, name: 'water' | 'train') {
   const context = canvas.getContext('2d');
-  const room = name === 'celine-v2';
-  const count = (room ? 10 : 5) * 12;
-  const mobile = matchMedia(room ? roomMobileQuery : portraitQuery).matches;
+  const mobile = matchMedia(portraitQuery).matches;
   const folder = mobile ? 'mobile' : 'desktop';
-  canvas.width = room ? (mobile ? 576 : 896) : (mobile ? 540 : 1280);
-  canvas.height = room ? (mobile ? 324 : 504) : 720;
+  canvas.width = mobile ? 540 : 1280;
+  canvas.height = 720;
   const controller = new AbortController();
   // Keep small compressed files for reverse scroll, but only decode a rolling window.
   const files = new Map<number, Blob>();
@@ -35,7 +33,7 @@ export function createImageSequence(canvas: HTMLCanvasElement, name: 'water' | '
     try {
       let file = files.get(index);
       if (!file) {
-        const path = `/experience/${name}/${folder}/${String(index).padStart(room ? 3 : 2, '0')}.webp`;
+        const path = `/experience/${name}/${folder}/${String(index).padStart(2, '0')}.webp`;
         const response = await fetch(path, { signal: controller.signal });
         if (!response.ok) throw new Error(String(response.status));
         file = await response.blob();
@@ -78,16 +76,14 @@ export function createImageSequence(canvas: HTMLCanvasElement, name: 'water' | '
       target = next;
       wanted = [target];
       // At rest the opening frame is sufficient. Resume the full window on movement.
-      const single = (name === 'water' && next === 0) ||
-        (room && matchMedia('(prefers-reduced-motion: reduce)').matches);
-      const ahead = single ? 0 : room ? 6 : 9;
+      const ahead = name === 'water' && next === 0 ? 0 : 9;
       for (let step = 1; step <= ahead; step++) {
         wanted.push(target + step * direction);
         if (step <= 3) wanted.push(target - step * direction);
       }
       wanted = wanted.filter(i => i >= 0 && i < count);
       for (const [i, bitmap] of decoded) {
-        if (!wanted.includes(i) && !(room && i === 0)) {
+        if (!wanted.includes(i)) {
           bitmap.close();
           decoded.delete(i);
         }

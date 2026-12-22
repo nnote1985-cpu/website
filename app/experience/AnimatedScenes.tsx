@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { createImageSequence, roomMobileQuery } from './imageSequence';
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import s from './chapters.module.css';
+
+const roomMobileQuery = '(max-width: 800px)';
 
 function Photo({ name, alt = '' }: {name: string; alt?: string}) {
   return <Image src={`/experience/${name}.webp`} alt={alt} fill unoptimized />;
@@ -98,7 +99,7 @@ export function Details() {
   const { section, progress, reduce, scroll } = useChapterProgress();
   const [detail, select] = useState(0);
   const [spread, setSpread] = useState(false);
-  // The same frames run backward to close the room. Leave the last 10% assembled.
+  // Scrub one paused timeline in either direction, then hold the assembled room.
   const phase = useTransform(progress, [.04, .43, .54, .90], [0, 1, 1, 0]);
   const position = useTransform(() => {
     const raw = scroll.get();
@@ -109,35 +110,67 @@ export function Details() {
     if (!reduce) setSpread(value >= .5);
   });
 
+  const [useStills, setUseStills] = useState(false);
   const manualFrame = reduce && spread;
+  const model = useRef<ReturnType<typeof import('./celineRoom').buildRoom> | null>(null);
+  const fallback = useRef<HTMLPictureElement>(null);
+  const manual = useRef(false);
+  useEffect(() => {
+    manual.current = !!manualFrame;
+    const value = reduce ? Number(manualFrame) : position.get();
+    model.current?.draw(value);
+    if (fallback.current) fallback.current.style.opacity = String(value);
+  }, [manualFrame, reduce, position, useStills]);
   useEffect(() => {
     const surface = canvas.current!;
-    const mobile = matchMedia(roomMobileQuery);
-    let player = createImageSequence(surface, 'celine-v2');
+    let alive = true;
     let near = false;
+    let attempted = false;
     function render() {
-      if (near) player.update(reduce ? Number(manualFrame) : position.get());
+      if (!near) return;
+      const value = reduce ? Number(manual.current) : position.get();
+      if (model.current) model.current.draw(value);
+      else if (fallback.current) fallback.current.style.opacity = String(value);
     }
-    function resize() {
-      player.destroy();
-      player = createImageSequence(surface, 'celine-v2');
+    async function init() {
+      attempted = true;
+      try {
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+        if (connection?.saveData || !window.WebGL2RenderingContext) {
+          setUseStills(true);
+          return;
+        }
+        const { buildRoom } = await import('./celineRoom');
+        if (!alive) return;
+        model.current = buildRoom(surface);
+        render();
+      } catch {
+        if (alive) setUseStills(true);
+      }
+    }
+    function lost() {
+      setUseStills(true);
+      model.current?.dispose();
+      model.current = null;
       render();
     }
     const observer = new IntersectionObserver(([entry]) => {
       near = entry.isIntersecting;
-      if (near) render();
-      else player.release();
-    }, { rootMargin: '1200px 0px' });
+      if (near && !attempted) void init();
+      render();
+    }, { rootMargin: '750px 0px' });
     observer.observe(surface);
-    mobile.addEventListener('change', resize);
+    surface.addEventListener('webglcontextlost', lost);
     const unsubscribe = position.on('change', render);
     return () => {
+      alive = false;
       observer.disconnect();
-      mobile.removeEventListener('change', resize);
+      surface.removeEventListener('webglcontextlost', lost);
       unsubscribe();
-      player.destroy();
+      model.current?.dispose();
+      model.current = null;
     };
-  }, [position, reduce, manualFrame]);
+  }, [position, reduce]);
 
   function toggleRoom() {
     if (reduce) return setSpread(!spread);
@@ -159,11 +192,17 @@ export function Details() {
         </div>
         <div className={s.model}>
           <div className={s.room}>
+            {useStills && <>
             <picture>
               <source media={roomMobileQuery} srcSet="/experience/celine-v2/mobile/000.webp" />
               <img src="/experience/celine-v2/desktop/000.webp" alt="ภาพจำลองห้อง The Celine พร้อมโซฟา โต๊ะเครื่องแป้งและเตียงนอน" loading="lazy" />
             </picture>
-            <canvas ref={canvas} aria-hidden="true" />
+            <picture ref={fallback}>
+              <source media={roomMobileQuery} srcSet="/experience/celine-v2/mobile/119.webp" />
+              <img src="/experience/celine-v2/desktop/119.webp" alt="" loading="lazy" />
+            </picture>
+            </>}
+            <canvas ref={canvas} role="img" aria-label="แบบจำลองห้อง The Celine แสดงชั้นผนัง ฝ้า เฟอร์นิเจอร์และพื้น" />
           </div>
           <div className={s.roomCaption}>
             <button className={s.toggle} onClick={toggleRoom}>{spread?'ประกอบห้อง':'แยกชั้นห้อง'}</button>
