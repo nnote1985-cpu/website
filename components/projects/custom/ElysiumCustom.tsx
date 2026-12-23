@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import SkeletonImage from '@/components/SkeletonImage';
 import { Phone, MapPin, TrainFront, Building2, Home } from 'lucide-react';
 import { Montserrat } from 'next/font/google';
@@ -60,7 +60,13 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
   const isPortraitPromo = mobile.endsWith('/1797234324405-lgtjmss8d4s.webp');
   const [avifFailed, setAvifFailed] = useState(false);
   const avif = isPortraitPromo && !avifFailed ? mobile.replace(/\.webp$/, '.avif') : undefined;
-  const avifSet = avif ? avif.replace('.avif', '-720.avif') + ' 720w, ' + avif + ' 941w' : undefined;
+  const avifSet = avif ? avif.replace('.avif', '-736.avif') + ' 736w, ' + avif + ' 941w' : undefined;
+  // A preload may fail before React attaches the error handler.
+  const checkHero = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete && !image.naturalWidth && image.currentSrc.endsWith('.avif')) {
+      setAvifFailed(true);
+    }
+  }, [setAvifFailed]);
 
   // The italic form heading can swap fonts after first paint.
   useEffect(() => {
@@ -145,6 +151,8 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
             <source media="(min-width: 80rem)" srcSet={desktop} />
             {avifSet && <source type="image/avif" srcSet={avifSet} sizes="100vw" />}
             <img
+              ref={checkHero}
+              decoding="sync"
               src={mobile}
               alt={project.name + ' โปรโมชั่น'}
               width={isPortraitPromo ? 941 : 1080}

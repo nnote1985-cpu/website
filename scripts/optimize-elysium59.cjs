@@ -18,7 +18,7 @@ async function build() {
     const original = Buffer.from(await response.arrayBuffer());
     await convert(original, id + '.webp', width, 89);
     if (width === 941) {
-      for (const size of [720, width]) {
+      for (const size of [736, width]) {
         await sharp(original).resize(size).avif({ quality: 60, effort: 6, chromaSubsampling: '4:4:4' })
           .toFile(path.join(root, 'optimized', id + (size === width ? '' : '-' + size) + '.avif'));
       }
