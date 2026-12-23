@@ -74,6 +74,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   revalidatePath(`/projects/${data.slug}`);
   revalidatePath(`/${data.slug}`);
   if (data.slug === 'elysium-phahol-59') revalidatePath('/elysium59');
+  if (data.slug === 'the-celine-bang-chan') revalidatePath('/theceline');
   revalidatePath('/');
 
   return NextResponse.json(data);

@@ -4,6 +4,7 @@ import { Phone, CheckCircle2 } from 'lucide-react';
 import RegisterForm from '@/components/projects/RegisterForm';
 
 interface CustomProject {
+  slug?: string;
   name: string;
   phone?: string;
   heroImage?: string;
@@ -87,7 +88,7 @@ export default function WelaCustom({ project }: { project: CustomProject }) {
           </p>
         </div>
 
-        <RegisterForm projectName={project.name} />
+        <RegisterForm projectName={project.name} projectSlug={project.slug} />
 
         <div className="mt-8 md:mt-12 flex items-center justify-center lg:justify-start gap-4 pt-6 md:pt-8 border-t border-slate-100">
           <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#e53935]/10 flex items-center justify-center">

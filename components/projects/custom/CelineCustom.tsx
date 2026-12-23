@@ -4,6 +4,7 @@ import { Phone, CheckCircle2 } from 'lucide-react';
 import RegisterFormDark from '@/components/projects/RegisterFormDark';
 
 interface CustomProject {
+  slug?: string;
   name: string;
   phone?: string;
   heroImage?: string;
@@ -80,7 +81,7 @@ export default function CelineCustom({ project }: { project: CustomProject }) {
           </p>
         </div>
 
-        <RegisterFormDark projectName={project.name} accentColor="#cca464" />
+        <RegisterFormDark projectName={project.name} projectSlug={project.slug} accentColor="#cca464" />
 
         <div className="mt-8 md:mt-12 flex items-center justify-center lg:justify-start gap-4 pt-6 md:pt-8 border-t border-white/5">
           <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/5 flex items-center justify-center">

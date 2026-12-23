@@ -1,0 +1,32 @@
+{
+  "/images/projects/the-celine-bang-chan/promo1.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "webp": "/images/projects/the-celine-bang-chan/optimized/promo1.webp",
+    "variants": "/images/projects/the-celine-bang-chan/optimized/promo1-736.avif 736w, /images/projects/the-celine-bang-chan/optimized/promo1-1080.avif 1080w, /images/projects/the-celine-bang-chan/optimized/promo1-1440.avif 1440w, /images/projects/the-celine-bang-chan/optimized/promo1-1920.avif 1920w"
+  },
+  "https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1786698196150-4nylm9hf1n.jpg": {
+    "width": 2526,
+    "height": 1420,
+    "webp": "/images/projects/the-celine-bang-chan/optimized/1786698196150-4nylm9hf1n.webp",
+    "variants": ""
+  },
+  "https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1793587239173-sfzzxue49.jpg": {
+    "width": 4000,
+    "height": 1750,
+    "webp": "/images/projects/wela-ramkhamhaeng/optimized/1793587239173-sfzzxue49.webp",
+    "variants": "/images/projects/wela-ramkhamhaeng/optimized/1793587239173-sfzzxue49-1600.avif 1600w, /images/projects/wela-ramkhamhaeng/optimized/1793587239173-sfzzxue49-1920.avif 1920w, /images/projects/wela-ramkhamhaeng/optimized/1793587239173-sfzzxue49-2560.avif 2560w, /images/projects/wela-ramkhamhaeng/optimized/1793587239173-sfzzxue49-4000.avif 4000w"
+  },
+  "https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1793587249697-nbatn0is9zs.jpg": {
+    "width": 2250,
+    "height": 3477,
+    "webp": "/images/projects/wela-ramkhamhaeng/optimized/1793587249697-nbatn0is9zs.webp",
+    "variants": "/images/projects/wela-ramkhamhaeng/optimized/1793587249697-nbatn0is9zs-736.avif 736w, /images/projects/wela-ramkhamhaeng/optimized/1793587249697-nbatn0is9zs-1080.avif 1080w, /images/projects/wela-ramkhamhaeng/optimized/1793587249697-nbatn0is9zs-1440.avif 1440w, /images/projects/wela-ramkhamhaeng/optimized/1793587249697-nbatn0is9zs-2250.avif 2250w"
+  },
+  "https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1786692925914-u7vzl04xabi.webp": {
+    "width": 3000,
+    "height": 2000,
+    "webp": "/images/projects/wela-ramkhamhaeng/optimized/1786692925914-u7vzl04xabi.webp",
+    "variants": ""
+  }
+}

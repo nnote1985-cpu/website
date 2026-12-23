@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { artwork, usesProjectMedia } from './projectArtwork';
 import NextImage, { getImageProps } from 'next/image';
 import SkeletonImage from '@/components/SkeletonImage';
 import { MapPin, Maximize2, X, ChevronLeft, ChevronRight, Image as ImageIcon, Building2, Home, Sparkles, Play, ChevronDown, Layers, TrainFront, DoorOpen, LandPlot, Car, Tag, ArrowRight } from 'lucide-react';
@@ -275,19 +276,20 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
     : project.floorPlans?.[activePlanIndex];
   const galleryImageLoaded = loadedGalleryImages.has(currentImage);
   const planImageLoaded = Boolean(currentPlanImage && loadedPlanImages.has(currentPlanImage));
-  const isElysium59 = project.slug === 'elysium-phahol-59';
+  const deferMedia = usesProjectMedia(project.slug);
+  const concept = artwork(project.conceptImage)?.webp;
   const [nearby, setNearby] = useState<Set<string>>(() => new Set());
-  const ready = (id: string) => !isElysium59 || nearby.has(id);
+  const ready = (id: string) => !deferMedia || nearby.has(id);
   const [playing, setPlaying] = useState(false);
   const videoUrl = videos[activeVideo]?.url.replace('www.youtube.com', 'www.youtube-nocookie.com');
   const youtubeId = videoUrl?.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/)?.[1];
   const galleryAsset = (src: string, size: 'stage' | 'thumb') => {
-    const base = '/images/projects/elysium-phahol-59/gallery/';
-    if (!isElysium59 || !src.startsWith(base) || !src.endsWith('.webp')) return src;
+    const base = '/images/projects/' + project.slug + '/gallery/';
+    if (!deferMedia || !src.startsWith(base) || !src.endsWith('.webp')) return src;
     const optimized = src.replace('/gallery/', '/optimized/' + size + '/');
     return failedImages.has(optimized) ? src : optimized;
   };
-  const galleryPreloadImages = galleryImageLoaded && !isElysium59
+  const galleryPreloadImages = galleryImageLoaded && !deferMedia
     ? uniqueImages(validGallery).filter((img) => img !== currentImage)
     : [];
   const planPreloadImages = uniqueImages(
@@ -307,7 +309,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
     ? uniqueImages(activeTab === 'room' ? project.floorPlans || [] : project.roomPlans?.map((plan) => plan.image) || [])
     : [];
   const galleryPreloadKey = galleryPreloadImages.join('|');
-  const planPreloadKey = isElysium59 ? '' : uniqueImages([...planPreloadImages, ...nextPlanPreloadImages]).join('|');
+  const planPreloadKey = deferMedia ? '' : uniqueImages([...planPreloadImages, ...nextPlanPreloadImages]).join('|');
   const roomPlanGroups = [
     { label: 'Studio', sizes: ['22'] },
     { label: '1 Bed', sizes: ['25', '26', '28', '31'] },
@@ -500,7 +502,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
   const editorialRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = editorialRef.current;
-    if (!root || !isElysium59) return;
+    if (!root || !deferMedia) return;
     const ids = ['info', 'gallery', 'plans', 'video', 'location'];
     if (!('IntersectionObserver' in window)) {
       const frame = requestAnimationFrame(() => setNearby(new Set(ids)));
@@ -518,7 +520,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
       if (section) observer.observe(section);
     }
     return () => observer.disconnect();
-  }, [isElysium59]);
+  }, [deferMedia]);
   useEffect(() => {
     const root = editorialRef.current;
     if (!root || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -725,9 +727,10 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                   {project.conceptImage ? ready('info') && (
                     <SkeletonImage
                       tone="dark"
-                      src={isElysium59 && project.conceptImage === 'https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1786692748969-wlb15uce1m8.webp'
+                      src={project.slug === 'elysium-phahol-59' && project.conceptImage === 'https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1786692748969-wlb15uce1m8.webp'
                         ? galleryAsset('/images/projects/elysium-phahol-59/gallery/perspective/perspective12.webp', 'stage')
-                        : project.conceptImage}
+                        : concept && !failedImages.has(concept) ? concept : project.conceptImage}
+                      onError={() => { if (concept) handleImageError(concept); }}
                       alt={`${project.name} concept`}
                       fill
                       sizes="(min-width: 1024px) 50vw, 100vw"
@@ -1316,7 +1319,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
               </div></div>
             )}
             <div className="pd-video-player">
-              {isElysium59 && youtubeId && !playing ? (
+              {deferMedia && youtubeId && !playing ? (
                 <button type="button" onClick={() => setPlaying(true)}
                   aria-label={`เล่นวิดีโอ ${videos[activeVideo].title || project.name}`}
                   className="absolute inset-0 grid place-items-center bg-cover bg-center group"
@@ -1328,7 +1331,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
               ) : (
               <iframe
                 key={activeVideo}
-                src={isElysium59 && youtubeId ? videoUrl + (videoUrl.includes('?') ? '&' : '?') + 'autoplay=1' : videoUrl}
+                src={deferMedia && youtubeId ? videoUrl + (videoUrl.includes('?') ? '&' : '?') + 'autoplay=1' : videoUrl}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
                 title={videos[activeVideo].title || `${project.name} Video`}

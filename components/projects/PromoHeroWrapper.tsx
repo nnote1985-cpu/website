@@ -1,8 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import SkeletonImage, { SkeletonImg } from '@/components/SkeletonImage';
+import { useCallback, useState } from 'react';
+import { artwork } from './projectArtwork';
 import { Tag, Gift, CalendarCheck } from 'lucide-react';
 import RegisterFormDark from '@/components/projects/RegisterFormDark';
 import PromoProjectHeading from '@/components/projects/PromoProjectHeading';
@@ -23,10 +22,17 @@ export default function PromoHeroWrapper({
   phone?: string;
   accentColor?: string;
 }) {
-  const [hasError, setHasError] = useState(false);
+  // Retry the same campaign in WebP and then the original CMS format.
+  const [format, setFormat] = useState<'avif' | 'webp' | 'original' | 'failed'>('avif');
+  const retry = useCallback(() => {
+    setFormat(format === 'avif' ? 'webp' : format === 'webp' ? 'original' : 'failed');
+  }, [format, setFormat]);
+  const checkImage = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete && image.currentSrc && !image.naturalWidth) retry();
+  }, [retry]);
   const mobileImage = promoBannerMobile || promoBanner;
 
-  if (!promoBanner || hasError) {
+  if (!promoBanner || !mobileImage || format === 'failed') {
     return <>{fallbackHero}</>;
   }
 
@@ -82,50 +88,35 @@ export default function PromoHeroWrapper({
     </div>
   );
 
+  const desktop = artwork(promoBanner);
+  const mobile = artwork(mobileImage);
+  const desktopSrc = format === 'original' ? promoBanner : desktop?.webp || promoBanner;
+  const mobileSrc = format === 'original' ? mobileImage : mobile?.webp || mobileImage;
+  const wide = '(min-width: 80rem)';
+  const narrow = '(width < 80rem)';
+  const backdrop = desktop ? desktop.webp.replace('.webp', '-blur.webp') : promoBanner;
+
   return (
     <>
       <PromoProjectHeading name={projectName} />
-      {/* Exactly one screen tall; the banner is shown whole and the register panel sits over its right edge. */}
-      <section className="relative hidden h-[calc(100svh-80px)] overflow-hidden bg-[#101010] xl:flex">
-        <div className="absolute inset-0 bg-black">
-          <Image
-            src={promoBanner}
-            alt=""
-            aria-hidden
-            fill
-            sizes="100vw"
-            className="scale-110 object-cover opacity-70 blur-2xl"
-          />
-          <SkeletonImage
-            tone="dark"
-            src={promoBanner}
-            alt={`Promotion for ${projectName}`}
-            fill
-            priority
-            sizes="100vw"
-            onError={() => setHasError(true)}
-            className="object-contain"
-          />
-        </div>
-        <div className="flex-1" />
-        <div id="register" data-register-form="true" className="relative z-10 flex w-[clamp(390px,24vw,430px)] shrink-0 overflow-y-auto shadow-[-24px_0_60px_rgba(0,0,0,0.35)]">
-          {FormPanel}
-        </div>
-      </section>
-
-      <section className="bg-[#faf8f5] xl:hidden">
-        <div className="w-full bg-white">
-          <SkeletonImg
-            src={mobileImage}
-            alt={`Promotion for ${projectName}`}
-            width={1080}
-            height={1600}
-            onError={() => setHasError(true)}
-            className="block h-auto w-full"
-          />
-        </div>
-        <div id="register-mobile" data-register-form="true" className="bg-[#14120f]">
-          <div className="mx-auto max-w-[520px]">
+      {format === 'avif' && [desktop, mobile].map((asset, i) => asset?.variants && (
+        <link key={i} rel="preload" as="image" type="image/avif" media={i ? narrow : wide}
+          imageSrcSet={asset.variants} imageSizes="100vw" fetchPriority="high" />
+      ))}
+      <section className="relative bg-[#14120f] xl:flex xl:h-[calc(100svh-80px)] xl:justify-end xl:overflow-hidden xl:bg-black">
+        <div aria-hidden className="absolute inset-0 hidden scale-110 bg-cover bg-center opacity-70 blur-2xl xl:block"
+          style={{backgroundImage: 'url(' + JSON.stringify(backdrop) + ')'}} />
+        <picture key={format} className="relative block bg-white xl:absolute xl:inset-0 xl:bg-transparent">
+          {format === 'avif' && desktop?.variants && <source media={wide} type="image/avif" srcSet={desktop.variants} sizes="100vw" />}
+          <source media={wide} srcSet={desktopSrc} />
+          {format === 'avif' && mobile?.variants && <source type="image/avif" srcSet={mobile.variants} sizes="100vw" />}
+          <img ref={checkImage} src={mobileSrc} alt={projectName + ' โปรโมชั่น'}
+            width={mobile?.width || 1080} height={mobile?.height || 1600}
+            onError={retry} fetchPriority="high" decoding="sync"
+            className="block h-auto w-full xl:h-full xl:object-contain" />
+        </picture>
+        <div id="register-mobile" data-register-form="true" className="relative z-10 xl:flex xl:w-[clamp(390px,24vw,430px)] xl:shrink-0 xl:overflow-y-auto xl:shadow-[-24px_0_60px_rgba(0,0,0,0.35)]">
+          <div id="register" className="mx-auto w-full max-w-[520px] xl:shrink-0">
             {FormPanel}
           </div>
         </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { SITE_KEY, loadCaptcha } from './registrationCaptcha';
+import { usesProjectMedia } from './projectArtwork';
 import { useState } from 'react';
 import { Send, CheckCircle } from 'lucide-react';
 import Script from 'next/script';
@@ -13,35 +15,6 @@ declare global {
       execute: (siteKey: string, options: { action: string }) => Promise<string>;
     };
   }
-}
-
-const SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
-
-// Both responsive forms share one request. Never submit while verification is pending.
-let captchaReady: Promise<void> | undefined;
-function loadCaptcha() {
-  if (captchaReady) return captchaReady;
-  captchaReady = new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script');
-    const fail = () => {
-      clearTimeout(timer);
-      script.remove();
-      captchaReady = undefined;
-      reject(new Error('reCAPTCHA unavailable'));
-    };
-    const timer = setTimeout(fail, 15000);
-    const ready = () => window.grecaptcha.ready(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-    if (typeof window.grecaptcha?.ready === 'function') return ready();
-    script.src = 'https://www.google.com/recaptcha/api.js?render=' + SITE_KEY;
-    script.async = true;
-    script.onload = ready;
-    script.onerror = fail;
-    document.head.appendChild(script);
-  });
-  return captchaReady;
 }
 
 const THEMES = {
@@ -85,7 +58,7 @@ function formatPhone(value: string): string {
 
 export default function RegisterForm({ projectName, projectSlug, variant = 'light' }: Props) {
   const t = THEMES[variant];
-  const deferCaptcha = projectSlug === 'elysium-phahol-59' && Boolean(SITE_KEY);
+  const deferCaptcha = usesProjectMedia(projectSlug) && Boolean(SITE_KEY);
   const warmCaptcha = () => { void loadCaptcha().catch(() => { /* retry on submit */ }); };
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');

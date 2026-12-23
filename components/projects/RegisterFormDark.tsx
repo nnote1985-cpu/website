@@ -1,4 +1,7 @@
 'use client';
+import { SITE_KEY, loadCaptcha } from './registrationCaptcha';
+import { usesProjectMedia } from './projectArtwork';
+
 
 import { useState } from 'react';
 import { ArrowRight, Check, CheckCircle, Lock } from 'lucide-react';
@@ -15,7 +18,7 @@ declare global {
   }
 }
 
-const SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
+
 
 const labelClass = 'block text-[11px] font-semibold tracking-[0.04em] text-white/65 transition-colors group-focus-within:text-white';
 const inputClass = 'w-full h-10 pt-1 bg-transparent outline-none text-base text-white placeholder:text-white/50';
@@ -70,6 +73,8 @@ function formatPhone(value: string): string {
 
 export default function RegisterFormDark({ projectName, projectSlug, accentColor = '#e53935' }: Props) {
   const onAccent = textOn(accentColor);
+  const deferCaptcha = usesProjectMedia(projectSlug) && Boolean(SITE_KEY);
+  const warmCaptcha = () => { void loadCaptcha().catch(() => { /* retry on submit */ }); };
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -101,7 +106,11 @@ export default function RegisterFormDark({ projectName, projectSlug, accentColor
     try {
       // ขอ reCAPTCHA token
       let recaptchaToken = '';
-      if (SITE_KEY && typeof window.grecaptcha !== 'undefined') {
+      if (deferCaptcha) {
+        await loadCaptcha();
+        recaptchaToken = await window.grecaptcha.execute(SITE_KEY, { action: 'register' });
+        if (!recaptchaToken) throw new Error('Missing reCAPTCHA token');
+      } else if (SITE_KEY && typeof window.grecaptcha !== 'undefined') {
         recaptchaToken = await new Promise<string>((resolve) => {
           window.grecaptcha.ready(async () => {
             const token = await window.grecaptcha.execute(SITE_KEY, { action: 'register' });
@@ -166,13 +175,15 @@ export default function RegisterFormDark({ projectName, projectSlug, accentColor
 
   return (
     <>
-      {SITE_KEY && (
+      {SITE_KEY && !deferCaptcha && (
         <Script
           src={`https://www.google.com/recaptcha/api.js?render=${SITE_KEY}`}
           strategy="lazyOnload"
         />
       )}
       <form
+        onFocusCapture={deferCaptcha ? warmCaptcha : undefined}
+        onPointerDown={deferCaptcha ? warmCaptcha : undefined}
         onSubmit={handleSubmit}
         className="space-y-0"
         style={{ '--accent': accentColor } as React.CSSProperties}
