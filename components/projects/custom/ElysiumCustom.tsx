@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SkeletonImage from '@/components/SkeletonImage';
 import { Phone, MapPin, TrainFront, Building2, Home } from 'lucide-react';
 import { Montserrat } from 'next/font/google';
 import RegisterForm from '@/components/projects/RegisterForm';
 import PromoProjectHeading from '@/components/projects/PromoProjectHeading';
 
-const mont = Montserrat({ subsets: ['latin'], weight: ['400', '600', '700', '800'], display: 'swap' });
+const mont = Montserrat({ subsets: ['latin'], weight: ['600', '700'], display: 'swap', preload: false });
 // Cormorant Garamond is loaded as a plain stylesheet: next/font/google fails to resolve
 // its font files in Turbopack builds on Vercel ("queries have exactly one entry").
 const SERIF_HREF = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap';
@@ -58,6 +58,19 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
   const desktop = asset(promoBanner || '');
   const mobile = asset(project.promoBannerMobile?.trim() || promoBanner || '');
   const isPortraitPromo = mobile.endsWith('/1797234324405-lgtjmss8d4s.webp');
+  const [avifFailed, setAvifFailed] = useState(false);
+  const avif = isPortraitPromo && !avifFailed ? mobile.replace(/\.webp$/, '.avif') : undefined;
+  const avifSet = avif ? avif.replace('.avif', '-720.avif') + ' 720w, ' + avif + ' 941w' : undefined;
+
+  // The italic form heading can swap fonts after first paint.
+  useEffect(() => {
+    if (project.slug !== 'elysium-phahol-59') return;
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = SERIF_HREF;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [project.slug]);
   const phone = project.phone || '0991982940';
   const phoneTel = phone.replace(/-/g, '');
   const startingPrice = project.priceMin
@@ -81,7 +94,7 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
           <p className={`${mont.className} text-[10px] font-semibold uppercase tracking-[0.45em] text-[#C2A363]`}>
             Private Appointment
           </p>
-          <link rel="stylesheet" href={SERIF_HREF} precedence="default" />
+          {project.slug !== 'elysium-phahol-59' && <link rel="stylesheet" href={SERIF_HREF} precedence="default" />}
           <h3 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-[40px] font-medium italic leading-none text-white [@media(max-height:800px)]:text-[32px]">
             Register Now
           </h3>
@@ -117,7 +130,8 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
     <>
       {showPromo && project.slug === 'elysium-phahol-59' && (
         <>
-          <link rel="preload" as="image" href={mobile} media="(width < 80rem)" fetchPriority="high" />
+          <link rel="preload" as="image" href={avif ?? mobile} media="(width < 80rem)" fetchPriority="high"
+            type={avif ? 'image/avif' : undefined} imageSrcSet={avifSet} imageSizes={avif ? '100vw' : undefined} />
           <link rel="preload" as="image" href={desktop} media="(min-width: 80rem)" fetchPriority="high" />
         </>
       )}
@@ -129,6 +143,7 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
           {/* A single responsive artwork, positioned over the desktop backdrop at xl. */}
           <picture className="block xl:absolute xl:inset-0 xl:z-[1] xl:pointer-events-none">
             <source media="(min-width: 80rem)" srcSet={desktop} />
+            {avifSet && <source type="image/avif" srcSet={avifSet} sizes="100vw" />}
             <img
               src={mobile}
               alt={project.name + ' โปรโมชั่น'}
@@ -136,7 +151,11 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
               height={isPortraitPromo ? 1672 : 1600}
               fetchPriority="high"
               className="block w-full h-auto xl:h-full xl:object-contain"
-              onError={() => {
+              onError={event => {
+                if (event.currentTarget.currentSrc.endsWith('.avif')) {
+                  setAvifFailed(true);
+                  return;
+                }
                 if (!useOriginal && (desktop !== promoBanner || mobile !== (project.promoBannerMobile || promoBanner))) {
                   setUseOriginal(true);
                 } else {

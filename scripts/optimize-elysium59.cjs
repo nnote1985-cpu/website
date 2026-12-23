@@ -15,7 +15,14 @@ async function build() {
   for (const [id, width] of [['1797234324405-lgtjmss8d4s', 941], ['1797234791357-ym47vfh269', 1935]]) {
     const response = await fetch('https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/' + id + '.png');
     if (!response.ok) throw Error(response.statusText);
-    await convert(Buffer.from(await response.arrayBuffer()), id + '.webp', width, 89);
+    const original = Buffer.from(await response.arrayBuffer());
+    await convert(original, id + '.webp', width, 89);
+    if (width === 941) {
+      for (const size of [720, width]) {
+        await sharp(original).resize(size).avif({ quality: 60, effort: 6, chromaSubsampling: '4:4:4' })
+          .toFile(path.join(root, 'optimized', id + (size === width ? '' : '-' + size) + '.avif'));
+      }
+    }
   }
   const urls = Object.values(gallery).flatMap(items => items.flatMap(item => item.images || item));
   for (const url of new Set(urls)) {
