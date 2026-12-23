@@ -39,6 +39,15 @@ function legacyRedirects() {
 }
 
 const nextConfig: NextConfig = {
+  // Generated browser assets are served from public. The project page only
+  // checks existence of original CMS paths on the server.
+  outputFileTracingExcludes: {
+    '/*': [
+      './public/images/projects/elysium-phahol-59/optimized/**/*',
+      './public/images/projects/the-celine-bang-chan/optimized/**/*',
+      './public/images/projects/wela-ramkhamhaeng/optimized/**/*',
+    ],
+  },
   async redirects() {
     return [
       {
