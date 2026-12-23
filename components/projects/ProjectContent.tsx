@@ -31,6 +31,7 @@ type GalleryTabData = string[] | GalleryGroup[];
 type GalleryData = string[] | Partial<Record<GalleryTab, GalleryTabData>>;
 
 interface ProjectContentData {
+  slug?: string;
   projectSections?: unknown;
   name: string;
   image?: string;
@@ -274,7 +275,14 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
     : project.floorPlans?.[activePlanIndex];
   const galleryImageLoaded = loadedGalleryImages.has(currentImage);
   const planImageLoaded = Boolean(currentPlanImage && loadedPlanImages.has(currentPlanImage));
-  const galleryPreloadImages = galleryImageLoaded
+  const isElysium59 = project.slug === 'elysium-phahol-59';
+  const galleryAsset = (src: string, size: 'stage' | 'thumb') => {
+    const base = '/images/projects/elysium-phahol-59/gallery/';
+    if (!isElysium59 || !src.startsWith(base) || !src.endsWith('.webp')) return src;
+    const optimized = src.replace('/gallery/', '/optimized/' + size + '/');
+    return failedImages.has(optimized) ? src : optimized;
+  };
+  const galleryPreloadImages = galleryImageLoaded && !isElysium59
     ? uniqueImages(validGallery).filter((img) => img !== currentImage)
     : [];
   const planPreloadImages = uniqueImages(
@@ -294,7 +302,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
     ? uniqueImages(activeTab === 'room' ? project.floorPlans || [] : project.roomPlans?.map((plan) => plan.image) || [])
     : [];
   const galleryPreloadKey = galleryPreloadImages.join('|');
-  const planPreloadKey = uniqueImages([...planPreloadImages, ...nextPlanPreloadImages]).join('|');
+  const planPreloadKey = isElysium59 ? '' : uniqueImages([...planPreloadImages, ...nextPlanPreloadImages]).join('|');
   const roomPlanGroups = [
     { label: 'Studio', sizes: ['22'] },
     { label: '1 Bed', sizes: ['25', '26', '28', '31'] },
@@ -575,12 +583,12 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
     <NextImage
       src={
         img && !failedImages.has(img)
-          ? img
+          ? galleryAsset(img, 'thumb')
           : fallbackImage
       }
       width={160}
       height={96}
-      onError={() => handleImageError(img)}
+      onError={() => handleImageError(galleryAsset(img, 'thumb'))}
       className="w-full h-full object-cover"
       alt={`Thumb ${i}`}
     />
@@ -691,7 +699,9 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                   {project.conceptImage ? (
                     <SkeletonImage
                       tone="dark"
-                      src={project.conceptImage}
+                      src={isElysium59 && project.conceptImage === 'https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1786692748969-wlb15uce1m8.webp'
+                        ? galleryAsset('/images/projects/elysium-phahol-59/gallery/perspective/perspective12.webp', 'stage')
+                        : project.conceptImage}
                       alt={`${project.name} concept`}
                       fill
                       sizes="(min-width: 1024px) 50vw, 100vw"
@@ -942,10 +952,10 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
             )}
             <NextImage
               key={`main-${currentImage}-${safeActiveImg}`}
-              src={failedImages.has(currentImage) ? fallbackImage : currentImage}
+              src={failedImages.has(currentImage) ? fallbackImage : galleryAsset(currentImage, 'stage')}
               fill
               sizes={GALLERY_STAGE_SIZES}
-              onError={() => handleImageError(currentImage)}
+              onError={() => handleImageError(galleryAsset(currentImage, 'stage'))}
               onLoad={() => { setLoadedGalleryImages((prev) => {
                 if (prev.has(currentImage)) return prev;
                 const next = new Set(prev);
@@ -1034,10 +1044,10 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                 >
                   <SkeletonImage
   tone="dark"
-  src={failedImages.has(img) ? fallbackImage : img}
+  src={failedImages.has(img) ? fallbackImage : galleryAsset(img, 'thumb')}
   fill
   sizes="160px"
-  onError={() => handleImageError(img)}
+  onError={() => handleImageError(galleryAsset(img, 'thumb'))}
   className="w-full h-full object-cover" 
   alt={`Thumb ${i}`} 
 />

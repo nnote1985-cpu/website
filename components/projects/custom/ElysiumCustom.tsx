@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
-import SkeletonImage, { SkeletonImg } from '@/components/SkeletonImage';
+import { useState } from 'react';
+import SkeletonImage from '@/components/SkeletonImage';
 import { Phone, MapPin, TrainFront, Building2, Home } from 'lucide-react';
 import { Montserrat } from 'next/font/google';
 import RegisterForm from '@/components/projects/RegisterForm';
@@ -12,6 +11,15 @@ const mont = Montserrat({ subsets: ['latin'], weight: ['400', '600', '700', '800
 // Cormorant Garamond is loaded as a plain stylesheet: next/font/google fails to resolve
 // its font files in Turbopack builds on Vercel ("queries have exactly one entry").
 const SERIF_HREF = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap';
+
+// Only substitute the exact CMS uploads processed by scripts/optimize-elysium59.cjs.
+function promoAsset(url: string) {
+  const prefix = 'https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/';
+  for (const id of ['1797234324405-lgtjmss8d4s', '1797234791357-ym47vfh269']) {
+    if (url === prefix + id + '.png') return '/images/projects/elysium-phahol-59/optimized/' + id + '.webp';
+  }
+  return url;
+}
 
 interface CustomProject {
   slug?: string;
@@ -37,13 +45,8 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
   const hasPromoPath = Boolean(promoBanner);
   const [brokenPromoBanner, setBrokenPromoBanner] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (promoBanner) {
-      const img = new window.Image();
-      img.src = promoBanner;
-      img.onerror = () => setBrokenPromoBanner(promoBanner);
-    }
-  }, [promoBanner]);
+  const [useOriginal, setUseOriginal] = useState(false);
+  const asset = project.slug === 'elysium-phahol-59' && !useOriginal ? promoAsset : (url: string) => url;
 
   const showPromo = hasPromoPath && brokenPromoBanner !== promoBanner;
 
@@ -52,7 +55,9 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
   const firstPart = nameWords.join(' ');
 
   const heroImageUrl = showPromo ? promoBanner : (project.heroImage || project.image);
-  const mobilePromoUrl = project.promoBannerMobile || promoBanner;
+  const desktop = asset(promoBanner || '');
+  const mobile = asset(project.promoBannerMobile?.trim() || promoBanner || '');
+  const isPortraitPromo = mobile.endsWith('/1797234324405-lgtjmss8d4s.webp');
   const phone = project.phone || '0991982940';
   const phoneTel = phone.replace(/-/g, '');
   const startingPrice = project.priceMin
@@ -111,14 +116,31 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
   return (
     <>
       {showPromo && <PromoProjectHeading name={project.name} />}
+      <div className="relative">
       {/* ===== MOBILE: promo บน + ฟอร์มล่าง ===== */}
       {showPromo && (
-        <div className="xl:hidden flex flex-col bg-[#faf8f5]">
-          <div className="w-full">
-            <SkeletonImg src={mobilePromoUrl || heroImageUrl || '/logo.png'} alt="โปรโมชั่น" width={1080} height={1600} className="w-full h-auto block" fetchPriority="high" />
-          </div>
+        <div className="flex flex-col bg-[#faf8f5]">
+          {/* A single responsive artwork, positioned over the desktop backdrop at xl. */}
+          <picture className="block xl:absolute xl:inset-0 xl:z-[1] xl:pointer-events-none">
+            <source media="(min-width: 80rem)" srcSet={desktop} />
+            <img
+              src={mobile}
+              alt={project.name + ' โปรโมชั่น'}
+              width={isPortraitPromo ? 941 : 1080}
+              height={isPortraitPromo ? 1672 : 1600}
+              fetchPriority="high"
+              className="block w-full h-auto xl:h-full xl:object-contain"
+              onError={() => {
+                if (!useOriginal && (desktop !== promoBanner || mobile !== (project.promoBannerMobile || promoBanner))) {
+                  setUseOriginal(true);
+                } else {
+                  setBrokenPromoBanner(promoBanner || null);
+                }
+              }}
+            />
+          </picture>
 
-          <div id="register-mobile" data-register-form="true" className="scroll-mt-24 bg-gradient-to-b from-[#faf8f5] to-[#efe9df] px-4 pt-8 pb-10">
+          <div id="register-mobile" data-register-form="true" className="xl:hidden scroll-mt-24 bg-gradient-to-b from-[#faf8f5] to-[#efe9df] px-4 pt-8 pb-10">
             <div className="mx-auto max-w-[430px]">
               {FormCard}
             </div>
@@ -129,26 +151,13 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
       {/* ===== DESKTOP: background เต็มจอ + ฟอร์ม float ขวา ===== */}
       {/* With a promo the hero is exactly one screen tall; the register card floats over the artwork. */}
       <section className={`relative overflow-hidden bg-[#06112f] font-sans ${showPromo ? 'hidden xl:flex h-[calc(100svh-80px)]' : 'flex min-h-[calc(100svh-80px)]'} items-stretch`}>
-        {showPromo && (
-          <Image
-            src={heroImageUrl || '/logo.png'}
-            alt=""
-            aria-hidden
-            fill
-            sizes="100vw"
-            className="scale-110 object-cover opacity-70 blur-2xl"
-          />
+        {showPromo ? (
+          <div aria-hidden className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-2xl"
+            style={{ backgroundImage: 'url(' + JSON.stringify(desktop) + ')' }} />
+        ) : (
+          <SkeletonImage tone="dark" src={heroImageUrl || '/logo.png'} alt={project.name}
+            fill sizes="100vw" className="object-cover" priority />
         )}
-        <SkeletonImage
-          tone="dark"
-          src={heroImageUrl || '/logo.png'}
-          alt={project.name}
-          fill
-          sizes="100vw"
-          // Promo artwork carries text, so it is shown whole; the blurred copy fills any leftover space.
-          className={showPromo ? 'object-contain' : 'object-cover'}
-          priority
-        />
 
         {!showPromo && (
           <>
@@ -217,6 +226,7 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
           </div>
         </div>
       </section>
+      </div>
     </>
   );
 }
