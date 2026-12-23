@@ -17,6 +17,33 @@ declare global {
 
 const SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
 
+// Both responsive forms share one request. Never submit while verification is pending.
+let captchaReady: Promise<void> | undefined;
+function loadCaptcha() {
+  if (captchaReady) return captchaReady;
+  captchaReady = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    const fail = () => {
+      clearTimeout(timer);
+      script.remove();
+      captchaReady = undefined;
+      reject(new Error('reCAPTCHA unavailable'));
+    };
+    const timer = setTimeout(fail, 15000);
+    const ready = () => window.grecaptcha.ready(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+    if (typeof window.grecaptcha?.ready === 'function') return ready();
+    script.src = 'https://www.google.com/recaptcha/api.js?render=' + SITE_KEY;
+    script.async = true;
+    script.onload = ready;
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+  return captchaReady;
+}
+
 const THEMES = {
   light: {
     label: 'block mb-1.5 text-xs font-medium text-slate-600',
@@ -58,6 +85,8 @@ function formatPhone(value: string): string {
 
 export default function RegisterForm({ projectName, projectSlug, variant = 'light' }: Props) {
   const t = THEMES[variant];
+  const deferCaptcha = projectSlug === 'elysium-phahol-59' && Boolean(SITE_KEY);
+  const warmCaptcha = () => { void loadCaptcha().catch(() => { /* retry on submit */ }); };
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -87,7 +116,11 @@ export default function RegisterForm({ projectName, projectSlug, variant = 'ligh
 
     try {
       let recaptchaToken = '';
-      if (SITE_KEY && typeof window.grecaptcha !== 'undefined') {
+      if (deferCaptcha) {
+        await loadCaptcha();
+        recaptchaToken = await window.grecaptcha.execute(SITE_KEY, { action: 'register' });
+        if (!recaptchaToken) throw new Error('Missing reCAPTCHA token');
+      } else if (SITE_KEY && typeof window.grecaptcha !== 'undefined') {
         recaptchaToken = await new Promise<string>((resolve) => {
           window.grecaptcha.ready(async () => {
             const token = await window.grecaptcha.execute(SITE_KEY, { action: 'register' });
@@ -151,13 +184,15 @@ export default function RegisterForm({ projectName, projectSlug, variant = 'ligh
 
   return (
     <>
-      {SITE_KEY && (
+      {SITE_KEY && !deferCaptcha && (
         <Script
           src={`https://www.google.com/recaptcha/api.js?render=${SITE_KEY}`}
           strategy="lazyOnload"
         />
       )}
-      <form onSubmit={handleSubmit} className="relative z-10 grid grid-cols-2 gap-x-3 gap-y-3.5">
+      <form onSubmit={handleSubmit} onFocusCapture={deferCaptcha ? warmCaptcha : undefined}
+        onPointerDown={deferCaptcha ? warmCaptcha : undefined}
+        className="relative z-10 grid grid-cols-2 gap-x-3 gap-y-3.5">
         <div className="col-span-2">
           <label htmlFor="reg-name" className={t.label}>ชื่อ-นามสกุล</label>
           <input

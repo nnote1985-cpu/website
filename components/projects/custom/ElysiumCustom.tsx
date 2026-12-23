@@ -115,6 +115,12 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
 
   return (
     <>
+      {showPromo && project.slug === 'elysium-phahol-59' && (
+        <>
+          <link rel="preload" as="image" href={mobile} media="(width < 80rem)" fetchPriority="high" />
+          <link rel="preload" as="image" href={desktop} media="(min-width: 80rem)" fetchPriority="high" />
+        </>
+      )}
       {showPromo && <PromoProjectHeading name={project.name} />}
       <div className="relative">
       {/* ===== MOBILE: promo บน + ฟอร์มล่าง ===== */}

@@ -276,6 +276,11 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
   const galleryImageLoaded = loadedGalleryImages.has(currentImage);
   const planImageLoaded = Boolean(currentPlanImage && loadedPlanImages.has(currentPlanImage));
   const isElysium59 = project.slug === 'elysium-phahol-59';
+  const [nearby, setNearby] = useState<Set<string>>(() => new Set());
+  const ready = (id: string) => !isElysium59 || nearby.has(id);
+  const [playing, setPlaying] = useState(false);
+  const videoUrl = videos[activeVideo]?.url.replace('www.youtube.com', 'www.youtube-nocookie.com');
+  const youtubeId = videoUrl?.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/)?.[1];
   const galleryAsset = (src: string, size: 'stage' | 'thumb') => {
     const base = '/images/projects/elysium-phahol-59/gallery/';
     if (!isElysium59 || !src.startsWith(base) || !src.endsWith('.webp')) return src;
@@ -495,6 +500,27 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
   const editorialRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = editorialRef.current;
+    if (!root || !isElysium59) return;
+    const ids = ['info', 'gallery', 'plans', 'video', 'location'];
+    if (!('IntersectionObserver' in window)) {
+      const frame = requestAnimationFrame(() => setNearby(new Set(ids)));
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        setNearby(previous => new Set(previous).add(entry.target.id));
+      }
+    }, { rootMargin: '450px 0px' });
+    for (const id of ids) {
+      const section = root.querySelector('#' + id);
+      if (section) observer.observe(section);
+    }
+    return () => observer.disconnect();
+  }, [isElysium59]);
+  useEffect(() => {
+    const root = editorialRef.current;
     if (!root || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const targets = Array.from(root.querySelectorAll<HTMLElement>(':scope > section > div'));
     const observer = new IntersectionObserver((entries) => {
@@ -696,7 +722,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
               <div className="flex flex-col lg:flex-row min-h-0">
                 {/* รูป — ซ้าย */}
                 <div className="pd-concept-image relative w-full lg:w-1/2 aspect-[4/3] lg:aspect-auto lg:min-h-[420px] bg-[#0f1e4a] shrink-0">
-                  {project.conceptImage ? (
+                  {project.conceptImage ? ready('info') && (
                     <SkeletonImage
                       tone="dark"
                       src={isElysium59 && project.conceptImage === 'https://czsvihsxgaucestokind.supabase.co/storage/v1/object/public/hero-images/1786692748969-wlb15uce1m8.webp'
@@ -950,7 +976,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
             {!galleryImageLoaded && (
               <div aria-hidden className="img-shimmer-dark skeleton-mark absolute inset-0 z-10" />
             )}
-            <NextImage
+            {ready('gallery') && <NextImage
               key={`main-${currentImage}-${safeActiveImg}`}
               src={failedImages.has(currentImage) ? fallbackImage : galleryAsset(currentImage, 'stage')}
               fill
@@ -967,7 +993,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                 slideDirection === 'right' ? 'slide-in-from-right-10' : 'slide-in-from-left-10'
               }`}
               alt={`${project.name} — ${activeGalleryTab} ${safeActiveImg + 1}`}
-            />
+            />}
 
             {/* Prev button */}
             {validGallery.length > 1 && (
@@ -1035,7 +1061,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                 }
               }}>
 
-              {validGallery.map((img: string, i: number) => (
+              {ready('gallery') && validGallery.map((img: string, i: number) => (
                 <div 
                   // 📍 แก้ไข Key ที่ Thumbnail: บังคับ Re-render เมื่อสลับหมวด
                   key={`${activeGalleryTab}-${safeActiveGalleryGroup}-${img}`}
@@ -1217,7 +1243,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                 {currentPlanImage && !planImageLoaded && (
                   <div aria-hidden className="img-shimmer skeleton-mark absolute inset-4 md:inset-6 rounded-xl" />
                 )}
-                {activeTab === 'room' && project.roomPlans?.[activePlanIndex] && (
+                {ready('plans') && activeTab === 'room' && project.roomPlans?.[activePlanIndex] && (
                   <NextImage
                     key={`room-img-${activePlanIndex}`}
                     src={project.roomPlans[activePlanIndex].image} 
@@ -1234,7 +1260,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
                   />
                 )}
 
-                {activeTab === 'floor' && project.floorPlans?.[activePlanIndex] && (
+                {ready('plans') && activeTab === 'floor' && project.floorPlans?.[activePlanIndex] && (
                   <NextImage
                     key={`floor-img-${activePlanIndex}`}
                     src={project.floorPlans[activePlanIndex]} 
@@ -1279,7 +1305,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
               <div className="pd-video-picker"><div className="pd-video-list" aria-label="เลือกวิดีโอ">
                 {videos.map((video, index) => (
                   <button key={index} type="button" aria-pressed={activeVideo === index}
-                    onClick={() => setActiveVideo(index)}>
+                    onClick={() => { setActiveVideo(index); setPlaying(true); }}>
                     <span className="pd-video-number">{String(index + 1).padStart(2, '0')}</span>
                     <span className="pd-video-label"><span>{video.title || `Video ${index + 1}`}</span>
                       <small>{activeVideo === index ? 'เลือกอยู่' : 'เลือกชมวิดีโอ'}</small>
@@ -1290,13 +1316,24 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
               </div></div>
             )}
             <div className="pd-video-player">
+              {isElysium59 && youtubeId && !playing ? (
+                <button type="button" onClick={() => setPlaying(true)}
+                  aria-label={`เล่นวิดีโอ ${videos[activeVideo].title || project.name}`}
+                  className="absolute inset-0 grid place-items-center bg-cover bg-center group"
+                  style={ready('video') ? { backgroundImage: `url(https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg)` } : undefined}>
+                  <span className="grid size-16 place-items-center rounded-full bg-red-600 text-white shadow-lg transition-transform group-hover:scale-110">
+                    <Play fill="currentColor" aria-hidden />
+                  </span>
+                </button>
+              ) : (
               <iframe
                 key={activeVideo}
-                src={videos[activeVideo].url.replace('www.youtube.com', 'www.youtube-nocookie.com')}
+                src={isElysium59 && youtubeId ? videoUrl + (videoUrl.includes('?') ? '&' : '?') + 'autoplay=1' : videoUrl}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
                 title={videos[activeVideo].title || `${project.name} Video`}
               />
+              )}
             </div>
             </div>
 
@@ -1336,7 +1373,7 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
             </div>
 
             <div className="pd-location-map w-full h-[400px] md:h-[600px] bg-slate-100 rounded-[2rem] overflow-hidden shadow-inner border border-slate-200 relative group">
-               {project.googleMapUrl.includes('embed') ? (
+               {project.googleMapUrl.includes('embed') ? ready('location') && (
                  <iframe 
                     src={project.googleMapUrl} 
                     className="absolute inset-0 w-full h-full border-0" 
