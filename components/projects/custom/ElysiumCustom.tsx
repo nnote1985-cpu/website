@@ -173,8 +173,9 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
             />
           </picture>
 
-          <div id="register-mobile" data-register-form="true" className="xl:hidden scroll-mt-24 bg-gradient-to-b from-[#faf8f5] to-[#efe9df] px-4 pt-8 pb-10">
-            <div className="mx-auto max-w-[430px]">
+          {/* One form keeps the date picker, field IDs and registration state shared across breakpoints. */}
+          <div id="register-mobile" data-register-form="true" className="scroll-mt-24 bg-gradient-to-b from-[#faf8f5] to-[#efe9df] px-4 pt-8 pb-10 xl:absolute xl:inset-y-0 xl:right-14 xl:z-10 xl:flex xl:w-[430px] xl:items-center xl:bg-none xl:p-0">
+            <div id="register" className="mx-auto w-full max-w-[430px] scroll-mt-24">
               {FormCard}
             </div>
           </div>
@@ -199,10 +200,9 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
           </>
         )}
 
-        <div className="relative z-10 grid w-full grid-cols-1 xl:grid-cols-[minmax(0,1fr)_430px] gap-8 px-6 py-8 md:px-10 lg:px-14 xl:py-10 [@media(max-height:800px)]:xl:py-6 items-center">
+        {!showPromo && <div className="relative z-10 grid w-full grid-cols-1 xl:grid-cols-[minmax(0,1fr)_430px] gap-8 px-6 py-8 md:px-10 lg:px-14 xl:py-10 [@media(max-height:800px)]:xl:py-6 items-center">
           {/* Left: text content */}
-          <div className={`flex flex-col justify-end ${showPromo ? '' : 'min-h-[44vh] xl:min-h-[calc(100svh-160px)]'}`}>
-            {!showPromo && (
+          <div className="flex flex-col justify-end min-h-[44vh] xl:min-h-[calc(100svh-160px)]">
               <div className="max-w-4xl text-white">
                 {/* Badge */}
                 <div className="inline-flex items-center gap-3 rounded-full border border-[#e53935]/40 bg-[#e53935]/10 px-5 py-2 backdrop-blur-md mb-6">
@@ -248,7 +248,6 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
                   ))}
                 </div>
               </div>
-            )}
           </div>
 
           {/* Right: form */}
@@ -257,7 +256,7 @@ export default function ElysiumCustom({ project }: { project: CustomProject }) {
               {FormCard}
             </div>
           </div>
-        </div>
+        </div>}
       </section>
       </div>
     </>

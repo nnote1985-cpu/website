@@ -1,5 +1,6 @@
 'use client';
 
+import { trackVisit } from '@/lib/trackVisit';
 import { useEffect } from 'react';
 
 /**
@@ -18,19 +19,7 @@ export default function ProjectPixel({
   priceMin: number;
 }) {
   useEffect(() => {
-    if (!pixelId || typeof window.fbq !== 'function') return;
-
-    // Init pixel ของโครงการ (ถ้า pixel นี้ยังไม่ถูก init)
-    window.fbq('init', pixelId);
-    window.fbq('track', 'PageView');
-
-    // ยิง ViewContent สำหรับหน้าโครงการ
-    window.fbq('trackSingle', pixelId, 'ViewContent', {
-      content_name: projectName,
-      content_type: 'product',
-      value: priceMin,
-      currency: 'THB',
-    });
+    if (pixelId) trackVisit(pixelId, { content_name: projectName, value: priceMin });
   }, [pixelId, projectName, priceMin]);
 
   return null;

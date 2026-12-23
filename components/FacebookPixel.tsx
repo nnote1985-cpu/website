@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { trackVisit } from '@/lib/trackVisit';
 import Script from 'next/script';
 import { Suspense } from 'react';
 
@@ -15,18 +16,11 @@ declare global {
 function PixelPageView() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const hasMounted = useRef(false);
+  const query = searchParams.toString();
 
   useEffect(() => {
-    if (!hasMounted.current) {
-      hasMounted.current = true;
-      return;
-    }
-
-    if (typeof window.fbq === 'function') {
-      window.fbq('track', 'PageView');
-    }
-  }, [pathname, searchParams]);
+    trackVisit();
+  }, [pathname, query]);
 
   return null;
 }
@@ -36,24 +30,31 @@ export default function FacebookPixel({ pixelId }: { pixelId: string }) {
 
   return (
     <>
-      <Script
+      {/* Queue immediately, but keep the third-party library off the initial render path. */}
+      <script
         id="fb-pixel"
-        strategy="lazyOnload"
-        dangerouslySetInnerHTML={{
-          __html: `
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${pixelId}');
-            fbq('track', 'PageView');
-          `,
-        }}
+        data-pixel={pixelId}
+        dangerouslySetInnerHTML={{ __html: `
+          (function(w, id) {
+            if (w.asakanPixel) return;
+            if (!w.fbq) {
+              var q = w.fbq = function() {
+                if (q.callMethod) q.callMethod.apply(q, arguments);
+                else q.queue.push(arguments);
+              };
+              if (!w._fbq) w._fbq = q;
+              q.push = q; q.loaded = true; q.version = '2.0'; q.queue = [];
+            }
+            w.asakanPixel = {
+              site: id, url: location.pathname + location.search,
+              initialized: [id], viewed: [id], content: []
+            };
+            w.fbq('init', id);
+            w.fbq('trackSingle', id, 'PageView');
+          })(window, document.currentScript.dataset.pixel);
+        ` }}
       />
+      <Script src="https://connect.facebook.net/en_US/fbevents.js" strategy="lazyOnload" />
       <noscript>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
