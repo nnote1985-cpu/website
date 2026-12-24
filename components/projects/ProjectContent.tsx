@@ -524,23 +524,29 @@ export default function ProjectContent({ project }: { project: ProjectContentDat
   useEffect(() => {
     const root = editorialRef.current;
     if (!root || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const targets = Array.from(root.querySelectorAll<HTMLElement>(':scope > section > div'));
+    // Observe the box itself so measuring children doesn't force skipped layout.
+    const deferLayout = project.slug === 'wela-ramkhamhaeng';
+    const targets = root.querySelectorAll<HTMLElement>(deferLayout ? ':scope > section' : ':scope > section > div');
+    const mark = (target: Element, className: string) => {
+      if (deferLayout) target.querySelectorAll(':scope > div').forEach(child => child.classList.add(className));
+      else target.classList.add(className);
+    };
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        entry.target.classList.add('pd-revealed');
+        mark(entry.target, 'pd-revealed');
         observer.unobserve(entry.target);
       });
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 });
     targets.forEach((target) => {
-      target.classList.add('pd-reveal');
+      mark(target, 'pd-reveal');
       observer.observe(target);
     });
     return () => observer.disconnect();
-  }, []);
+  }, [project.slug]);
 
   return (
-    <div ref={editorialRef} className={`${projectThaiFont.variable} ${projectFont.className} project-editorial`}>
+    <div ref={editorialRef} data-project={project.slug} className={`${projectThaiFont.variable} ${projectFont.className} project-editorial`}>
       
 
 

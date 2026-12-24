@@ -249,3 +249,15 @@
 .pd-reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease-out,transform .6s ease-out}
 .pd-reveal.pd-revealed{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.pd-reveal{opacity:1;transform:none;transition:none}}
+
+/* Reserve approximate mobile chapter heights until Chrome measures each one.
+   Release paint containment after reveal so open controls can overflow. */
+@media screen and (max-width: 1279px) {
+  .project-editorial[data-project="wela-ramkhamhaeng"] > section:not(:has(> .pd-revealed)) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--wela-height, 640px);
+  }
+  .project-editorial[data-project="wela-ramkhamhaeng"] > :is(#info, #plans) { --wela-height: 750px; }
+  .project-editorial[data-project="wela-ramkhamhaeng"] > #gallery { --wela-height: 410px; }
+  .project-editorial[data-project="wela-ramkhamhaeng"] > #neighborhood { --wela-height: 1300px; }
+}
