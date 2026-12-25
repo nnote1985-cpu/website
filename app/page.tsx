@@ -1,3 +1,9 @@
+import Film from './experience/Film';
+import Hybrid, { HomeMotionGate } from './experience/Hybrid';
+import Chapters from './experience/Chapters';
+import { ChapterSnap } from './experience/Chapter';
+import s from './experience/experience.module.css';
+
 import { getProjectDetailAccess } from '@/lib/projectAccess';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
@@ -71,7 +77,24 @@ interface NewsItem {
   isPublished: boolean;
 }
 
-export default async function HomePage() {
+export default function HomePage() {
+  return (
+    <Hybrid>
+      <section className={s.page} id="story" aria-label="ASAKAN Brand Story">
+        <Film />
+        <Chapters />
+        <ChapterSnap />
+      </section>
+      <div id="home" className={s.home} tabIndex={-1}>
+        <div data-hero-hold className={s.heroHold} aria-hidden="true" />
+        <HomeMotionGate><CorporateHome /></HomeMotionGate>
+        <a className={s.replay} href="#story">↑ Replay Experience</a>
+      </div>
+    </Hybrid>
+  );
+}
+
+async function CorporateHome() {
   const [projectsRes, promotionsRes, newsRes, contact] = await Promise.all([
     supabaseAdmin.from('projects').select('*').eq('is_active', true).order('created_at', { ascending: false }),
     supabaseAdmin.from('promotions').select('*').eq('is_active', true),

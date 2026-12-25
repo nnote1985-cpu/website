@@ -50,6 +50,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/experience', destination: '/', permanent: true },
       {
         source: '/projects/elysium-phahol-59',
         destination: '/elysium59',
