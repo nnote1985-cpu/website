@@ -1,0 +1,6 @@
+.thread:global(.journey-thread) {
+  overflow: hidden;
+  opacity: 1;
+}
+
+.flare:not([data-phase]), .flare[data-phase="hidden"] { visibility: hidden; }

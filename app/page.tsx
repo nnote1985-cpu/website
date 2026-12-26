@@ -113,6 +113,7 @@ async function CorporateHome() {
       <Header hero />
       <FloatingCTA />
 
+      <div data-journey-track>
       <main className="bg-white relative isolate">
         <Journey />
         {/* 1. HERO SECTION - scroll-driven parallax */}
@@ -322,6 +323,8 @@ async function CorporateHome() {
         <FreedomSection />
 
       </main>
+      <div aria-hidden="true" style={{ height: 'var(--journey-hold, 0px)' }} />
+      </div>
 
       <Footer />
     </>
