@@ -271,3 +271,18 @@
 }
 
 
+
+/* Without scripting, keep the opening frame and the native link to the site.
+   Skip scroll spacers and controls that need a running animation controller. */
+@media (scripting: none) {
+  .page { position: relative; }
+  .page .header { position: absolute; }
+  .page .layer:has(> [data-sequence]), .page .overlap, .page .dock,
+  .home :global(.gallery-inline-controls), .home [data-journey-end],
+  .home :global(.pfc-front) > button, .home :global(.chapter-dock) { display: none; }
+  .page .layer { margin: 0; }
+  .page .track { height: 100dvh; position: relative; }
+  .home { --hero-hold: 0px; }
+  .home :global(.gallery-hero) { height: auto; }
+  .home :global(.gallery-sticky) { position: relative; }
+}

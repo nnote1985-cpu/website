@@ -1,6 +1,3 @@
-'use client';
-
-import { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
 
 interface Props {
@@ -11,25 +8,26 @@ interface Props {
 }
 
 export default function CollapsibleSection({ label, children, defaultOpen = false, alwaysCollapsible = false }: Props) {
-  const [open, setOpen] = useState(defaultOpen);
+  const summary = (
+    <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 bg-white border-b border-slate-100 [&::-webkit-details-marker]:hidden">
+      <span className="text-xs font-black uppercase tracking-widest text-[#1a2d6b]">{label}</span>
+      <span className="w-7 h-7 rounded-full flex items-center justify-center border-2 transition-colors border-[#e53935] text-[#e53935] group-open:border-[#1a2d6b] group-open:text-[#1a2d6b]">
+        <Plus size={14} aria-hidden="true" className="group-open:hidden" />
+        <Minus size={14} aria-hidden="true" className="hidden group-open:block" />
+      </span>
+    </summary>
+  );
 
+  // Keep the FAQ natively collapsible at every viewport size.
+  if (alwaysCollapsible) {
+    return <details className="group" open={defaultOpen}>{summary}{children}</details>;
+  }
+
+  // A sibling panel stays visible on desktop even when the mobile toggle is closed.
   return (
     <div>
-      {/* Toggle bar — มือถือเท่านั้น หรือทุกหน้าจอเมื่อกำหนด alwaysCollapsible */}
-      <button
-        onClick={() => setOpen(!open)}
-        className={`${alwaysCollapsible ? 'flex' : 'md:hidden flex'} w-full items-center justify-between px-6 py-4 bg-white border-b border-slate-100`}
-      >
-        <span className="text-xs font-black uppercase tracking-widest text-[#1a2d6b]">{label}</span>
-        <span className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-colors ${open ? 'border-[#1a2d6b] text-[#1a2d6b]' : 'border-[#e53935] text-[#e53935]'}`}>
-          {open ? <Minus size={14} /> : <Plus size={14} />}
-        </span>
-      </button>
-
-      {/* Content: ซ่อนบน mobile ถ้าปิด, แสดงเสมอบน desktop ยกเว้น alwaysCollapsible */}
-      <div className={alwaysCollapsible ? (open ? 'block' : 'hidden') : `${open ? 'block' : 'hidden'} md:block`}>
-        {children}
-      </div>
+      <details className="group peer md:hidden" open={defaultOpen}>{summary}</details>
+      <div className="hidden peer-open:block md:block">{children}</div>
     </div>
   );
 }
