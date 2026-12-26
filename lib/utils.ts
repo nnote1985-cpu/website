@@ -12,6 +12,8 @@ export function formatPriceRange(min: number, max: number): string {
 export function formatDate(dateString: string): string {
   const date = new Date(dateString);
   return date.toLocaleDateString('th-TH', {
+    // Keep published dates identical during SSR and hydration across time zones.
+    timeZone: 'Asia/Bangkok',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
