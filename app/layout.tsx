@@ -1,3 +1,4 @@
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata } from 'next';
 import { Anuphan, Prompt } from 'next/font/google';
 import './globals.css';
@@ -137,6 +138,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {gaId && <GoogleAnalytics gaId={gaId} />}
         {pixelId && <FacebookPixel pixelId={pixelId} />}
         {children}
+        {process.env.VERCEL_ENV === 'production' && <SpeedInsights />}
       </body>
     </html>
   );

@@ -13,6 +13,7 @@
     "@supabase/supabase-js": "^2.102.1",
     "@supermemory/tools": "^1.4.8",
     "@types/bcryptjs": "^2.4.6",
+    "@vercel/speed-insights": "2.1.1",
     "bcryptjs": "^3.0.3",
     "framer-motion": "^12.38.0",
     "gsap": "^3.13.0",
