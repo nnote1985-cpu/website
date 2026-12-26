@@ -13,7 +13,7 @@ export default async function Footer() {
         <div className="pb-4 border-b border-slate-200 md:border-none md:pb-0">
           <div className="flex items-center gap-3 mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="ASAKAN" width={40} height={40} className="h-10 w-auto" />
+            <img src="/logo.png" alt="ASAKAN" width={96} height={57} className="h-10 w-auto shrink-0" />
             <div>
               <div className="font-bold text-xl leading-none text-[#1a2d6b]">ASAKAN</div>
               <div className="text-xs text-slate-500 leading-none">อัสสกาญจน์</div>
@@ -21,7 +21,7 @@ export default async function Footer() {
           </div>
           <p className="text-slate-500 text-sm leading-relaxed mb-4">
             ผู้พัฒนาอสังหาริมทรัพย์คุณภาพ กว่า 25 ปี <br />
-            <em className="text-[#e53935]">&quot;Your happiness is our hope&quot;</em>
+            <em className="text-[#c62828]">&quot;Your happiness is our hope&quot;</em>
           </p>
           <div className="flex gap-3">
             <a href={contact.facebook} target="_blank" rel="noopener noreferrer"
@@ -102,7 +102,7 @@ export default async function Footer() {
       </div>
 
       <div className="border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center text-xs text-slate-400 gap-2">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center text-xs text-slate-600 gap-2">
           <p>© 2024 บริษัท อัสสกาญจน์ จำกัด (ASAKAN CO., LTD). All rights reserved.</p>
           <p>Developed with Next.js | SEO Optimized</p>
         </div>
