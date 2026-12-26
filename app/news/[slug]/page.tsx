@@ -8,7 +8,7 @@ import Footer from '@/components/Footer';
 import { formatDate } from '@/lib/utils';
 import FloatingCTA from '@/components/FloatingCTA';
 import { Calendar, Tag, ArrowLeft } from 'lucide-react';
-import { JsonLd, SITE_URL, breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
+import { JsonLd, contentDate, ORG_ID, SITE_URL, breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
 
 export const revalidate = 3600;
 
@@ -61,9 +61,11 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
     headline: item.title,
     description: item.excerpt,
     image: item.image ? [item.image] : undefined,
-    datePublished: item.publishedAt,
+    datePublished: contentDate(item.publishedAt),
+    dateModified: contentDate(data.updated_at) && contentDate(item.publishedAt, data.updated_at),
     author: { '@type': 'Organization', name: item.author || 'ASAKAN' },
     publisher: {
+      '@id': ORG_ID,
       '@type': 'Organization',
       name: 'ASAKAN',
       logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
@@ -97,7 +99,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
               <div className="flex items-center justify-center md:justify-start gap-5 text-gray-300 text-sm border-t border-white/10 pt-5">
                 <span className="flex items-center gap-2">
                   <Calendar size={16} className="text-[#f4511e]" />
-                  {formatDate(item.publishedAt)}
+                  <time dateTime={contentDate(item.publishedAt)}>{formatDate(item.publishedAt)}</time>
                 </span>
                 <span className="flex items-center gap-2">
                   <Tag size={16} className="text-[#f4511e]" />

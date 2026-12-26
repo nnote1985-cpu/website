@@ -6,7 +6,8 @@ import s from './experience/experience.module.css';
 
 import { getProjectDetailAccess } from '@/lib/projectAccess';
 import type { Metadata } from 'next';
-import { pageMetadata } from '@/lib/seo';
+import { absoluteProjectUrl } from '@/lib/projectUrl';
+import { JsonLd, contentDate, ORG_ID, WEBSITE_ID, SITE_URL, pageMetadata } from '@/lib/seo';
 import FreedomSection from '@/components/home/FreedomSection';
 import ServicesSection from '@/components/home/ServicesSection';
 import Link from 'next/link';
@@ -37,6 +38,7 @@ export const metadata: Metadata = pageMetadata({
 // --- Interfaces ---
 interface Project {
   id: string;
+  details_enabled: boolean;
   slug: string;
   name: string;
   status: string;
@@ -94,6 +96,25 @@ export default function HomePage() {
   );
 }
 
+const homeFaqs = [
+  {
+    q: 'ASAKAN คือใคร?',
+    a: 'ASAKAN คือผู้พัฒนาอสังหาริมทรัพย์ในกรุงเทพฯ ที่พัฒนาโครงการคอนโดมิเนียมและที่อยู่อาศัยมากกว่า 25 ปี',
+  },
+  {
+    q: 'โครงการ ASAKAN อยู่ที่ไหนบ้าง?',
+    a: 'โครงการของ ASAKAN อยู่ในทำเลรามคำแหง พหลโยธิน บางชัน และทำเลศักยภาพใกล้รถไฟฟ้าในกรุงเทพฯ',
+  },
+  {
+    q: 'คอนโด ASAKAN ราคาเริ่มต้นเท่าไหร่?',
+    a: 'ราคาเริ่มต้นอยู่ที่ 1.39 ล้านบาท โดยราคาและขนาดห้องขึ้นอยู่กับแต่ละโครงการและโปรโมชั่นในช่วงเวลานั้น',
+  },
+  {
+    q: 'ติดต่อฝ่ายขาย ASAKAN ได้อย่างไร?',
+    a: 'ติดต่อฝ่ายขายได้ที่เบอร์ 099-198-2940, LINE Official @asakan หรือส่งข้อความผ่านแบบฟอร์มติดต่อบนเว็บไซต์',
+  },
+];
+
 async function CorporateHome() {
   const [projectsRes, promotionsRes, newsRes, contact] = await Promise.all([
     supabaseAdmin.from('projects').select('*').eq('is_active', true).order('created_at', { ascending: false }),
@@ -107,9 +128,59 @@ async function CorporateHome() {
   const promotions: Promotion[] = (promotionsRes.data || []).map((p) => ({ ...p, isActive: p.is_active, validUntil: p.valid_until, ctaText: p.cta_text, ctaUrl: p.cta_url }));
   const latestNews: NewsItem[] = (newsRes.data || []).map((n) => ({ ...n, isPublished: n.is_published, publishedAt: n.published_at }));
 
+  const listed = allProjects.filter(p => p.details_enabled && p.slug);
+  const pageId = SITE_URL + '/#webpage';
+  const faqId = SITE_URL + '/#faq';
+  const listId = SITE_URL + '/#projects';
+  const modified = contentDate(
+    '2026-12-25T13:08:33+07:00', // Homepage story published in d947b39
+    ...(projectsRes.data ?? []).map(p => p.updated_at),
+    ...(promotionsRes.data ?? []).map(p => p.updated_at),
+    ...(newsRes.data ?? []).flatMap(n => [n.published_at, n.updated_at]),
+  );
+
   return (
     <>
-      {/* <PointerTrail /> */}
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebPage',
+            '@id': pageId,
+            url: SITE_URL,
+            name: metadata.openGraph?.title,
+            description: metadata.description,
+            inLanguage: 'th-TH',
+            isPartOf: { '@id': WEBSITE_ID },
+            about: { '@id': ORG_ID },
+            dateModified: modified,
+            hasPart: { '@id': faqId },
+            mainEntity: listed.length ? { '@id': listId } : undefined,
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': faqId,
+            url: faqId,
+            inLanguage: 'th-TH',
+            mainEntity: homeFaqs.map(({ q, a }) => ({
+              '@type': 'Question', name: q,
+              acceptedAnswer: { '@type': 'Answer', text: a },
+            })),
+          },
+          ...(listed.length ? [{
+            '@type': 'ItemList',
+            '@id': listId,
+            name: 'โครงการคอนโดมิเนียม ASAKAN',
+            numberOfItems: listed.length,
+            itemListElement: listed.map((p, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: p.name,
+              url: absoluteProjectUrl(p.slug),
+            })),
+          }] : []),
+        ],
+      }} />
       <Header hero />
       <FloatingCTA />
 
@@ -225,24 +296,7 @@ async function CorporateHome() {
           <section className="py-12 bg-slate-50 border-t border-slate-100">
             <div className="max-w-5xl mx-auto px-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  {
-                    q: 'ASAKAN คือใคร?',
-                    a: 'ASAKAN คือผู้พัฒนาอสังหาริมทรัพย์ในกรุงเทพฯ ที่พัฒนาโครงการคอนโดมิเนียมและที่อยู่อาศัยมากกว่า 25 ปี',
-                  },
-                  {
-                    q: 'โครงการ ASAKAN อยู่ที่ไหนบ้าง?',
-                    a: 'โครงการของ ASAKAN อยู่ในทำเลรามคำแหง พหลโยธิน บางชัน และทำเลศักยภาพใกล้รถไฟฟ้าในกรุงเทพฯ',
-                  },
-                  {
-                    q: 'คอนโด ASAKAN ราคาเริ่มต้นเท่าไหร่?',
-                    a: 'ราคาเริ่มต้นอยู่ที่ 1.39 ล้านบาท โดยราคาและขนาดห้องขึ้นอยู่กับแต่ละโครงการและโปรโมชั่นในช่วงเวลานั้น',
-                  },
-                  {
-                    q: 'ติดต่อฝ่ายขาย ASAKAN ได้อย่างไร?',
-                    a: 'ติดต่อฝ่ายขายได้ที่เบอร์ 099-198-2940, LINE Official @asakan หรือส่งข้อความผ่านแบบฟอร์มติดต่อบนเว็บไซต์',
-                  },
-                ].map((item) => (
+                {homeFaqs.map((item) => (
                   <article key={item.q} className="bg-white border border-slate-200 rounded-lg p-5">
                     <h2 className="text-base font-bold text-[#1a2d6b] mb-2">{item.q}</h2>
                     <p className="text-sm leading-relaxed text-slate-600">{item.a}</p>

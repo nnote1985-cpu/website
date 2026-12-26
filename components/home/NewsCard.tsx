@@ -36,7 +36,7 @@ export default function NewsCard({ news }: { news: NewsItem }) {
         <div className="flex items-center gap-3 text-xs text-gray-400 mb-2">
           <span className="flex items-center gap-1">
             <Calendar size={12} />
-            {formatDate(news.publishedAt)}
+            <time dateTime={news.publishedAt}>{formatDate(news.publishedAt)}</time>
           </span>
           <span className="flex items-center gap-1">
             <Tag size={12} />

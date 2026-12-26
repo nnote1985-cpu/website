@@ -1,3 +1,4 @@
+import { JsonLd, ORG_ID, SITE_URL, WEBSITE_ID } from '@/lib/seo';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata } from 'next';
 import { Anuphan, Prompt } from 'next/font/google';
@@ -104,15 +105,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <meta name="theme-color" content="#1a2d6b" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'RealEstateAgent',
+        <JsonLd data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': ['Organization', 'RealEstateAgent'],
+              '@id': ORG_ID,
+              legalName: 'บริษัท อัสสกาญจน์ จำกัด',
               name: 'ASAKAN',
               alternateName: 'อัสสกาญจน์',
-              url: 'https://www.asakan.co.th',
+              url: SITE_URL,
               logo: 'https://www.asakan.co.th/logo.png',
               description: 'ผู้พัฒนาอสังหาริมทรัพย์ คอนโดมิเนียมคุณภาพในกรุงเทพฯ',
               address: {
@@ -125,14 +127,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               },
               telephone: '+66-99-198-2940',
               email: 'asakanmkt@gmail.com',
+              contactPoint: {
+                '@type': 'ContactPoint',
+                contactType: 'sales',
+                telephone: '+66-99-198-2940',
+                availableLanguage: 'th',
+              },
               sameAs: ['https://www.facebook.com/Asakandevelopment'],
               foundingDate: '2001',
-              numberOfEmployees: { '@type': 'QuantitativeValue', value: 50 },
               areaServed: { '@type': 'City', name: 'Bangkok' },
               priceRange: '฿฿',
-            }),
-          }}
-        />
+            },
+            {
+              '@type': 'WebSite',
+              '@id': WEBSITE_ID,
+              url: SITE_URL,
+              name: 'ASAKAN',
+              alternateName: 'อัสสกาญจน์',
+              inLanguage: 'th-TH',
+              publisher: { '@id': ORG_ID },
+            },
+          ],
+        }} />
       </head>
       <body className="antialiased">
         {gaId && <GoogleAnalytics gaId={gaId} />}

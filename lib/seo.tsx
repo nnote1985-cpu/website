@@ -60,11 +60,25 @@ export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
   };
 }
 
+export const ORG_ID = SITE_URL + '/#organization';
+export const WEBSITE_ID = SITE_URL + '/#website';
+
+// Legacy CMS records may have no updated_at. Never substitute a build time.
+export function contentDate(...values: unknown[]) {
+  let latest = 0;
+  for (const value of values) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value)) continue;
+    const timestamp = Date.parse(value);
+    if (timestamp > latest && timestamp <= Date.now()) latest = timestamp;
+  }
+  return latest ? new Date(latest).toISOString() : undefined;
+}
+
 export function JsonLd({ data }: { data: object }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
     />
   );
 }

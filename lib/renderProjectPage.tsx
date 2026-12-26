@@ -15,7 +15,7 @@ import FloatingProjectCTA from '@/components/projects/FloatingProjectCTA';
 import PromoHeroWrapper from '@/components/projects/PromoHeroWrapper';
 import type { Metadata } from 'next';
 import { absoluteProjectUrl } from '@/lib/projectUrl';
-import { pageMetadata } from '@/lib/seo';
+import { JsonLd, contentDate, WEBSITE_ID, pageMetadata } from '@/lib/seo';
 import projectsData from '@/data/projects.json';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -163,6 +163,7 @@ export async function renderProjectPage(slug: string) {
   const residenceSchema = {
     '@context': 'https://schema.org',
     '@type': 'Residence',
+    '@id': absoluteProjectUrl(project.slug) + '#residence',
     name: project.name,
     description: project.description || '',
     url: absoluteProjectUrl(project.slug),
@@ -195,8 +196,19 @@ export async function renderProjectPage(slug: string) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(residenceSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        '@id': absoluteProjectUrl(project.slug) + '#webpage',
+        url: absoluteProjectUrl(project.slug),
+        name: project.name,
+        inLanguage: 'th-TH',
+        isPartOf: { '@id': WEBSITE_ID },
+        mainEntity: { '@id': residenceSchema['@id'] },
+        dateModified: contentDate(data.updated_at),
+      }} />
+      <JsonLd data={residenceSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <PixelViewContent name={project.name} value={project.priceMin} />
       {project.fbPixelId && (
         <ProjectPixel pixelId={project.fbPixelId} projectName={project.name} priceMin={project.priceMin} />
