@@ -102,7 +102,7 @@ export default function Header({ phones = ['099-198-2940'], line = '@asakan', he
             <Link href="/" className="flex items-center gap-3 flex-shrink-0 group">
               {/* 📍 เปลี่ยนโลโก้บล็อกเป็นสี Slate-900 หรูๆ Hover แล้วเป็นสีแดง */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="ASAKAN" width={40} height={40} className="h-10 w-auto" />
+              <img src="/logo.png" alt="ASAKAN" width={96} height={57} className="h-10 w-auto shrink-0" />
               <div className="flex flex-col justify-center">
                 <div className="font-black text-xl text-slate-900 leading-none tracking-tight">ASAKAN</div>
                 <div className="text-[9px] font-bold text-slate-600 uppercase tracking-[0.2em] mt-0.5">Co.Ltd</div>
